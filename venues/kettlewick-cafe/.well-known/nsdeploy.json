@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "kettlewick_cafe",
+      "front_man": "kettlewick_cafe_assistant",
+      "aliases": [
+        "kettlewick_cafe",
+        "kettlewick_cafe_assistant"
+      ],
+      "url": "kettlewick_cafe"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

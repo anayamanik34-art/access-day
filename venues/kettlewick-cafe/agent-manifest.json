@@ -1,0 +1,79 @@
+{
+  "brand": "Kettlewick Café Access Assistant",
+  "networks": [
+    {
+      "name": "kettlewick_cafe",
+      "front_man": "kettlewick_cafe_assistant",
+      "hocon": "./kettlewick_cafe.network.json",
+      "description": "Ask about access at Kettlewick Café: entrance, getting around, toilets, quiet times, hearing and sight support, and known barriers.",
+      "tags": [
+        "agentified-website",
+        "accessibility",
+        "access-day-venue"
+      ],
+      "sample_queries": [
+        "I use a power wheelchair. Can I get in and see everything?",
+        "When is it quietest, and is anything loud or flashing?",
+        "Do you have a hearing loop, and where?",
+        "Show me the toilets section on the page.",
+        "Can you book a table for two on Saturday?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other agent sites may run this network and read the venue's public access facts through its bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "kettlewick_cafe",
+    "front_man": "kettlewick_cafe_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#7a3b12"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "kettlewick_cafe",
+        "front_man": "kettlewick_cafe_assistant",
+        "aliases": [
+          "kettlewick_cafe",
+          "kettlewick_cafe_assistant"
+        ],
+        "url": "kettlewick_cafe"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_venue_access",
+      "show_access_topic"
+    ]
+  }
+}

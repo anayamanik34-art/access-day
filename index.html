@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Access Day plans an accessible day out. Tell it your access needs, and it asks each venue's own access assistant, then builds an itinerary with honest notes on barriers.">
+    <title>Access Day · Plan an accessible day out in Larkhaven</title>
+    <link rel="icon" href="shared/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/planner.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body class="planner">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="index.html">Access <span>Day</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#plan">Your plan</a>
+        <a href="#assistant">Ask the planner</a>
+        <a href="#venues">Venues</a>
+        <a href="#how">How it works</a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="intro" aria-labelledby="intro-heading">
+        <p class="eyebrow">Larkhaven · open agentic web demo</p>
+        <h1 id="intro-heading">Plan a day out that works for your body, not around it.</h1>
+        <p class="lead">Tell the planner your access needs. It asks each venue's own access assistant, in your browser, and builds a day with the barriers named up front.</p>
+        <p class="note">Demo: Larkhaven and its venues are fictional. Your plan stays in this page and is gone when you reload it.</p>
+      </section>
+
+      <div id="planner-root" class="planner-layout">
+        <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+          <h2 id="assistant-heading">Ask the planner</h2>
+          <p>Try: "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch."</p>
+          <p class="assistant-note">Your messages, your plan and the venues' answers go to the AI provider you choose in the settings below. Never share your name or contact details in the chat.</p>
+          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still plan on the page directly.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+
+        <aside id="plan" class="panel" aria-labelledby="plan-heading">
+          <h2 id="plan-heading">Your plan</h2>
+          <p id="plan-summary" class="plan-summary">Choose a day to start.</p>
+          <p id="plan-status" class="plan-status" role="status"></p>
+
+          <h3>Itinerary</h3>
+          <p id="itinerary-empty" class="note">No stops yet. Ask the planner, or add one below.</p>
+          <ol id="itinerary" class="itinerary"></ol>
+          <ul id="itinerary-warnings" class="warnings" aria-label="Travel time warnings"></ul>
+          <button type="button" id="clear-plan" class="secondary">Clear the itinerary</button>
+
+          <details class="manual">
+            <summary>Your visit and needs</summary>
+            <form id="visit-form">
+              <label for="visit-day">Day of the visit</label>
+              <select id="visit-day">
+                <option value="">Choose a day</option>
+              </select>
+              <fieldset>
+                <legend>Access needs</legend>
+                <div id="need-options" class="need-options"></div>
+              </fieldset>
+              <label for="visit-notes">Anything else, in your own words</label>
+              <textarea id="visit-notes" maxlength="300" rows="3"></textarea>
+              <button type="submit">Save my visit</button>
+            </form>
+          </details>
+
+          <details class="manual">
+            <summary>Add a stop yourself</summary>
+            <form id="stop-form">
+              <label for="stop-venue">Venue</label>
+              <select id="stop-venue"></select>
+              <div class="field-row">
+                <div>
+                  <label for="stop-start">From</label>
+                  <input id="stop-start" type="time" required>
+                </div>
+                <div>
+                  <label for="stop-end">To</label>
+                  <input id="stop-end" type="time" required>
+                </div>
+              </div>
+              <button type="submit">Add to plan</button>
+            </form>
+          </details>
+        </aside>
+      </div>
+
+      <section id="venues" aria-labelledby="venues-heading">
+        <h2 id="venues-heading">Venues the planner can ask</h2>
+        <p>Each venue publishes its own access guide and its own agent network. You can visit a venue and ask its assistant directly.</p>
+        <ul id="venue-list" class="venue-list"></ul>
+      </section>
+
+      <section id="how" aria-labelledby="how-heading">
+        <h2 id="how-heading">How it works</h2>
+        <ol class="how">
+          <li>Each venue site publishes an <code>agent-manifest.json</code> and an agent network that answers access questions from the venue's own published facts.</li>
+          <li>This planner publishes its own network, which names each venue's network as a partner.</li>
+          <li>When you ask, your browser loads each venue's network and runs it on your AI provider. No Access Day server is involved, and your key is never sent to a venue.</li>
+          <li>The planner combines the answers into a day, using step-free travel times between venues, and adds stops to your plan when you agree.</li>
+        </ol>
+        <p>The planner's network: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="access_day_planner.network.json">access_day_planner.network.json</a></p>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p>Access Day is open source under the MIT license. Built on the open agentic web specification.</p>
+    </footer>
+  </body>
+</html>

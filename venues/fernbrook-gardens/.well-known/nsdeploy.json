@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "fernbrook_gardens",
+      "front_man": "fernbrook_gardens_assistant",
+      "aliases": [
+        "fernbrook_gardens",
+        "fernbrook_gardens_assistant"
+      ],
+      "url": "fernbrook_gardens"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

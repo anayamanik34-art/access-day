@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "tidemark_museum",
+      "front_man": "tidemark_museum_assistant",
+      "aliases": [
+        "tidemark_museum",
+        "tidemark_museum_assistant"
+      ],
+      "url": "tidemark_museum"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

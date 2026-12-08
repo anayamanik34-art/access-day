@@ -1,0 +1,18 @@
+/* Access Day venue sites. Each venue sets its own --brand color. */
+@import url("base.css");
+
+.venue-museum { --brand: #1d4e6b; --brand-soft: #e7f0f5; }
+.venue-cafe { --brand: #7a3b12; --brand-soft: #f7ece4; }
+.venue-garden { --brand: #2f5d34; --brand-soft: #e8f1e8; }
+
+.topic-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.topic-nav button { background: var(--brand-soft); color: var(--brand); border-color: transparent; padding: 6px 14px; font-size: 0.95rem; }
+.topic { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 10px; padding: 0 16px; scroll-margin-top: 16px; }
+.topic summary { font-weight: 700; padding: 12px 0; cursor: pointer; }
+.topic ul { margin: 0 0 12px; }
+.topic li { margin: 4px 0; }
+.barriers { background: var(--warn-bg); color: var(--warn-fg); border-radius: var(--radius); padding: 4px 20px 12px; margin-top: 20px; scroll-margin-top: 16px; }
+.barriers h3 { margin-top: 12px; }
+.topic-highlight { outline: 4px solid #e0a100; outline-offset: 2px; }
+#venue-hours { border-collapse: collapse; min-width: 280px; }
+#venue-hours th, #venue-hours td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--border); }
