@@ -647,15 +647,15 @@ export class Planner {
     const guide = document.createElement("a");
     guide.href = `${venue.page}#access`;
     guide.textContent = "Access guide";
-    guide.setAttribute("aria-label", `${venue.name} access guide`);
+    guide.setAttribute("aria-label", `Access guide: ${venue.name}`);
     const ask = document.createElement("a");
     ask.href = `${venue.page}#assistant`;
     ask.textContent = "Ask its assistant";
-    ask.setAttribute("aria-label", `Ask ${venue.name}'s assistant`);
+    ask.setAttribute("aria-label", `Ask its assistant: ${venue.name}`);
     const network = document.createElement("a");
     network.href = `${venue.page.replace("index.html", "")}agent-manifest.json`;
     network.textContent = "Agent manifest";
-    network.setAttribute("aria-label", `${venue.name} agent manifest`);
+    network.setAttribute("aria-label", `Agent manifest: ${venue.name}`);
     links.append(guide, ask, network);
     li.append(name, kind, area, links);
     return li;

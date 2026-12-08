@@ -177,5 +177,5 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 #agent-app .ns-settings-body select { font-size: 0.85rem; padding: 7px 9px; }
 #agent-app .ns-settings-body button { font-size: 0.85rem; padding: 8px 14px; }
 
-pre { background: #f4f2f7; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f2f7; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
 html[data-contrast="high"] pre { background: #fff; }
