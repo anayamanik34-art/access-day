@@ -118,6 +118,10 @@ planner.on("console", (message) => { if (message.type() === "error") errors.push
 await planner.goto(BASE);
 await planner.waitForFunction(() => document.querySelector("#assistant-status").textContent.includes("connected"), null, { timeout: 15000 });
 console.log("ok planner assistant connected");
+assert.deepEqual(await planner.evaluate(() => {
+  const list = document.querySelector("#ns-msgs");
+  return [list.getAttribute("tabindex"), list.getAttribute("role"), list.getAttribute("aria-label")];
+}), ["0", "log", "Conversation"], "the chat list is a named log keyboard users can scroll");
 
 // 3. Ask the planner. It saves the visit, asks the museum's own network (which reads the
 // museum's facts through the museum's bridge), and adds a stop with the museum's answer.

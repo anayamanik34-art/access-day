@@ -39,6 +39,7 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      AssistantMount.labelChat();
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
@@ -59,6 +60,19 @@ export class AssistantMount {
       status.textContent = "The assistant could not load. You can still use the page directly.";
       console.error("Assistant startup failed", error);
       return null;
+    }
+  }
+
+  /**
+   * The runtime's message list scrolls but has no name and cannot take keyboard focus.
+   * Make it a named live log that keyboard users can scroll.
+   */
+  static labelChat() {
+    const messages = document.querySelector("#ns-msgs");
+    if (messages) {
+      messages.setAttribute("tabindex", "0");
+      messages.setAttribute("role", "log");
+      messages.setAttribute("aria-label", "Conversation");
     }
   }
 
