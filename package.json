@@ -8,9 +8,13 @@
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
     "serve": "node scripts/serve-local.mjs",
-    "test:browser": "node tests/browser-check.mjs"
+    "test:browser": "node tests/browser-check.mjs",
+    "test:a11y": "node tests/a11y-check.mjs",
+    "lint:spec": "node tools/agentic-web-lint/lint.mjs .",
+    "facts:export": "node scripts/export-access-facts.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "playwright": "^1.63.0"
   }
 }
