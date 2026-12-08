@@ -168,3 +168,37 @@ test("every planner agentTools name is registered by the page", async () => {
   registerActions({ register: (action) => names.push(action.name) });
   assert.deepEqual([...names].sort(), [...manifest.actions.agentTools].sort());
 });
+
+test("the guided demo's venue answer uses only the venue's own facts", async () => {
+  const { GuidedModel } = await import("../demo/guided-model.js");
+  const { VENUE } = await import("../venues/tidemark-museum/js/venue-data.js");
+  const page = new VenuePage(VENUE, "https://example.test/museum/");
+  const request = { messages: [
+    { role: "system", content: "You are the assistant on Tidemark Museum." },
+    { role: "user", content: "Tuesday visit. Needs: wheelchair, quiet." },
+  ], tools: [{ function: { name: "website_get_venue_access" } }] };
+  assert.deepEqual(GuidedModel.reply(request), { tool: "website_get_venue_access", args: {} });
+  request.messages.push(
+    { role: "assistant", content: "", tool_calls: [{ id: "c1", type: "function", function: { name: "website_get_venue_access", arguments: "{}" } }] },
+    { role: "tool", tool_call_id: "c1", content: JSON.stringify({ status: "succeeded", result: page.getState() }) },
+  );
+  const answer = GuidedModel.reply(request).text;
+  assert.match(answer, /Hours on Tuesday: 10:00 to 17:00/);
+  const facts = Object.values(VENUE.topics).flatMap((topic) => topic.facts).concat(VENUE.barriers);
+  for (const line of answer.split("\n").filter((text) => text.startsWith("Barrier: "))) {
+    assert.ok(facts.includes(line.slice(9)), `barrier comes from the venue: ${line}`);
+  }
+});
+
+test("the guided demo understands display requests and schedules inside opening hours", async () => {
+  const { GuidedModel } = await import("../demo/guided-model.js");
+  assert.deepEqual(GuidedModel.displayChange("Make the text bigger and use high contrast"), { text: "large", contrast: "high" });
+  assert.equal(GuidedModel.displayChange("Plan my Tuesday"), null);
+  const venues = Planner.directory().venues;
+  const answers = [
+    { venue: venues[0], text: "Hours on Monday: closed." },
+    { venue: venues[1], text: "Hours on Monday: 08:00 to 16:00.\nTypical visit: 45 minutes." },
+  ];
+  const stops = GuidedModel.schedule(answers, "monday", Planner.directory().step_free_routes);
+  assert.deepEqual(stops.map((stop) => [stop.venue.id, stop.start, stop.end]), [["kettlewick_cafe", "12:00", "12:45"]]);
+});

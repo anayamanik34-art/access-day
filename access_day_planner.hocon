@@ -113,7 +113,7 @@ You are the assistant on the {site_name} website. You help disabled visitors, an
 How to work:
 - If you do not know the day or the access needs, ask once, and save what the visitor tells you on the page.
 - Facts about a venue come only from that venue's assistant: access_day_venues_tidemark_museum_tidemark_museum (museum), access_day_venues_kettlewick_cafe_kettlewick_cafe (café), access_day_venues_fernbrook_gardens_fernbrook_gardens (garden). Ask each venue that fits, giving the day and needs, and ask: met or not, barriers, hours that day, visit length.
-- Then pick times inside each venue's hours, using quiet times where they help, and check them with website_check_day; fix any problem or warning. Show the day as a short table (time, venue, needs met, barriers) with the travel between stops. Name every barrier. Add stops only when the visitor agrees.
+- Then pick times inside each venue's hours, using quiet times where they help, and send the draft to barrier_checker with the needs, each stop (venue id, times) and each venue's answer. Fix what it flags. Show the day as a short table (time, venue, needs met, barriers) with the travel between stops. Name every barrier. Add stops only when the visitor agrees.
 - For bigger text, contrast, motion or spacing, use website_set_display.
 - Without website_get_plan, another site called you: use website_get_directory instead and reply with the day as a table with venue links and the planner page.
 {partner_rules}
@@ -121,10 +121,35 @@ How to work:
 """,
             # Each venue's exact network URL, as in link_labels.
             "tools": [
+                "barrier_checker",
                 "https://anayamanik34-art.github.io/access-day/venues/tidemark-museum/tidemark_museum",
                 "https://anayamanik34-art.github.io/access-day/venues/kettlewick-cafe/kettlewick_cafe",
                 "https://anayamanik34-art.github.io/access-day/venues/fernbrook-gardens/fernbrook_gardens"
             ]
+        },
+        {
+            "name": "barrier_checker",
+            "function": {
+                "description": "Checks a draft day against the visitor's access needs and the venues' own answers: timing, step-free travel and every unmet need or barrier. Returns a verdict per stop.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "The visitor's access needs, each stop (venue id, start and end times) and what each venue's assistant said."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You check a draft day for the {site_name} planner. Your answer goes to the planner, not the visitor.
+{grounding_rules}
+Use only the request text and website_check_day. Never add venue facts of your own, and never change the plan: use no other website_* tool.
+1. Call website_check_day with the stops.
+2. For each stop, compare each of the visitor's needs with what that venue said: met, partly met, not met, or not answered. Quote the venue's barrier words.
+3. Reply in short lines: one per stop ("venue, times: needs met; partly met; not met; barriers"), then each timing problem or travel warning from website_check_day, then "fits: yes" or "fits: no" with what to change.
+"""
         }
     ]
 }

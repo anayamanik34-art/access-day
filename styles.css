@@ -83,3 +83,5 @@
   #plan::after { content: "Planned with Access Day. Larkhaven and its venues are fictional."; display: block; margin-top: 16px; font-size: 0.9em; }
 }
 .plan-actions[hidden] { display: none; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.demo-start { font-weight: 600; }

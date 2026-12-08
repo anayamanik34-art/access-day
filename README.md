@@ -18,6 +18,7 @@ Larkhaven and all its venues are fictional, made for this demo.
 | `bridge/bridge-actions.js` | The two public reads the planner shares with every other agentic site (`get_directory`, `check_day`) |
 | `shared/display-prefs.js` | The Display menu on every page: text size, contrast, motion and text spacing |
 | `site.js` | Boots the browser runtime in the page |
+| `demo/` | The guided demo: a rule-based stand-in for the AI model, used only with `?demo=1` |
 | `runtime/` | The browser runtime from the official agentic-web repo (Apache 2.0), copied unchanged |
 | `venues/<venue>/` | Three venue sites (Tidemark Museum, Kettlewick Café, Fernbrook Gardens), each a complete agentic website with its own manifest, network, actions, bridge and runtime |
 | `shared/` | Page code, actions and styles shared by the venue sites |
@@ -31,11 +32,12 @@ Larkhaven and all its venues are fictional, made for this demo.
 - **See the real day.** The itinerary is a timeline with the step-free journey between stops, and a warning when a gap is too short for it.
 - **Take the plan away.** Add it to a calendar (an `.ics` file for the next visit day), copy it as text, or print just the plan.
 - **Make the page fit you.** The Display menu in the header sets larger text, high contrast, reduced motion and wider text spacing. The choice is saved in this browser and applies on every venue site too. You can also ask the assistant: "Make the text bigger."
+- **Try it with no key.** Open any page with `?demo=1`, or select "No key? Try the guided demo". A simple rule-based stand-in replaces the AI model, and a banner says so. Everything else is real: the networks, the venue calls, the barrier checker, every tool and every fact. Nothing is sent off the site. The code is in `demo/`.
 - **Choose your AI model.** Open AI model settings from step 1 on the page. Connect with Otari or OpenRouter signs in with no key to copy, or paste a key from any listed provider. The key stays in your browser.
 
 ## How it uses the open agentic web spec
 
-- **Agent network JSON:** each site publishes `agent-manifest.json` and a resolved, data-only `*.network.json` in the Neuro SAN format.
+- **Agent network JSON:** each site publishes `agent-manifest.json` and a resolved, data-only `*.network.json` in the Neuro SAN format. The planner's network has two agents: the front agent and `barrier_checker`, which checks a draft day's timing with `check_day` and compares each need with what each venue said.
 - **Runtime:** `runtime/` runs each network in the browser. No server runs any agent.
 - **Site actions:** each agent acts on its own page through registered website actions. The planner fills in your visit and itinerary, checks a proposed day's timing with `check_day` before it suggests it, and changes the page's display with `set_display`. A venue opens the access topic you asked about.
 - **Site-to-site calls:** the planner names each venue's network URL as a partner. The browser fetches the venue's manifest and network and runs it locally on the visitor's AI provider. The venue shares its public access facts through its action bridge.

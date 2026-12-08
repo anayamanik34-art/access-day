@@ -34,10 +34,14 @@ export class AssistantMount {
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
       const { boot } = await import("./runtime/index.js");
+      // With ?demo=1 the guided demo answers in place of an AI model (demo/demo-mode.js).
+      const { DemoMode } = await import("./demo/demo-mode.js");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
+        ...DemoMode.bootOptions(),
       });
+      AssistantMount.demo = DemoMode.active();
       AssistantMount.engine = booted.engine;
       AssistantMount.labelChat();
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
@@ -49,8 +53,15 @@ export class AssistantMount {
       const needsKey = !booted.engine.mockLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+        ? "Assistant needs your AI provider key. Add it in AI model settings below, or try the guided demo with no key."
+        : AssistantMount.demo ? "Assistant connected to this page, in the guided demo." : "Assistant connected to this page.";
+      if (needsKey) {
+        const demo = document.createElement("a");
+        demo.className = "demo-link";
+        demo.href = DemoMode.demoHref();
+        demo.textContent = "Try the guided demo (no AI key)";
+        status.after(demo);
+      }
       if (!needsKey) {
         AssistantMount.greet();
       }
@@ -83,7 +94,7 @@ export class AssistantMount {
   static greet() {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) {
-      first.textContent = AssistantMount.GREETING;
+      first.textContent = AssistantMount.demo ? `${AssistantMount.GREETING} (Guided demo: I follow simple fixed rules, so keep requests short.)` : AssistantMount.GREETING;
     }
   }
 

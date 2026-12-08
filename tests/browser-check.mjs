@@ -44,7 +44,16 @@ function scriptedReply(body, log) {
     const state = facts.result || facts;
     return { text: `Met for wheelchair users. ${state.access.entrance.facts[0]} Barrier: ${state.known_barriers[0]} Open Tuesday ${state.venue.opening_hours.tuesday.open} to ${state.venue.opening_hours.tuesday.close}.` };
   }
-  if (tools.includes("website_get_plan")) {
+  const system = body.messages.find((message) => message.role === "system")?.content || "";
+  if (/You check a draft day/.test(system)) {
+    log.push("checker");
+    if (!results.length) {
+      return { tool: "website_check_day", args: { stops: [{ venueId: "tidemark_museum", start: "10:00", end: "11:30" }] } };
+    }
+    const check = JSON.parse(last);
+    return { text: `Tidemark Museum 10:00-11:30: wheelchair met. fits: ${(check.result || check).fits ? "yes" : "no"}` };
+  }
+  if (tools.includes("barrier_checker")) {
     log.push("planner");
     const steps = [
       { tool: "website_get_plan", args: {} },
@@ -63,7 +72,7 @@ function scriptedReply(body, log) {
     }
     answer = answer.slice(0, 380);
     const later = [
-      { tool: "website_check_day", args: { stops: [{ venueId: "tidemark_museum", start: "10:00", end: "11:30" }] } },
+      { tool: "barrier_checker", args: { request: "Needs: wheelchair, quiet. STOP tidemark_museum 10:00-11:30. Museum said: step-free entrance." } },
       { tool: "website_add_stop", args: { venueId: "tidemark_museum", start: "10:00", end: "11:30", accessSummary: answer } },
       { tool: "website_set_display", args: { text: "large", contrast: "high" } },
     ];
@@ -135,6 +144,7 @@ assert.match(stop, /automatic doors/, "the stop carries a fact the museum's netw
 assert.match(await planner.locator("#plan-summary").innerText(), /Tuesday/);
 await planner.waitForFunction(() => document.querySelector("#ns-msgs").innerText.includes("relaxed opening"), null, { timeout: 30000 });
 assert.ok(modelLog.includes("venue"), "the museum's agent ran in this browser");
+assert.ok(modelLog.includes("checker"), "the planner's barrier checker ran");
 console.log("ok planner asked the museum network and added the stop");
 const display = await planner.evaluate(() => ({ text: document.documentElement.dataset.text, contrast: document.documentElement.dataset.contrast }));
 assert.deepEqual(display, { text: "large", contrast: "high" }, "the assistant changed the page's display");
@@ -157,6 +167,32 @@ await planner.click("text=Back to standard");
 assert.equal(await planner.evaluate(() => document.documentElement.dataset.text), "standard");
 console.log("ok display menu resets to standard");
 console.log(`  stop: ${stop.replace(/\s+/g, " ")}`);
+
+// 6. The guided demo runs the whole flow with no AI key and no request to any provider.
+const demoContext = await browser.newContext();
+const outside = [];
+demoContext.on("request", (request) => {
+  if (!request.url().startsWith(new URL(BASE).origin)) {
+    outside.push(request.url());
+  }
+});
+const demo = await demoContext.newPage();
+demo.on("pageerror", (error) => errors.push(`demo: ${error.message}`));
+await demo.goto(`${BASE}?demo=1`);
+await demo.waitForFunction(() => document.querySelector("#assistant-status").textContent.includes("guided demo"), null, { timeout: 15000 });
+assert.ok(await demo.locator(".demo-banner").isVisible(), "the demo says plainly that no AI runs");
+await demo.fill("#ns-input", "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch.");
+await demo.keyboard.press("Enter");
+await demo.waitForFunction(() => document.querySelector("#ns-msgs").innerText.includes("add them"), null, { timeout: 60000 });
+const proposal = await demo.locator("#ns-msgs").innerText();
+assert.match(proposal, /automatic doors/, "the demo's answer carries the museum's own facts");
+assert.match(proposal, /Barrier check:.*fits: yes/s);
+await demo.fill("#ns-input", "Yes, add them");
+await demo.keyboard.press("Enter");
+await demo.waitForFunction(() => document.querySelectorAll("#itinerary .stop").length === 3, null, { timeout: 60000 });
+assert.deepEqual(outside, [], "the demo sends nothing off the site");
+console.log("ok guided demo planned and added a day with no AI key");
+await demoContext.close();
 
 await planner.screenshot({ path: process.env.SCREENSHOT || "/tmp/access-day-planner.png", fullPage: true });
 await browser.close();

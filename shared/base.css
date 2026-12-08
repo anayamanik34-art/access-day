@@ -179,3 +179,8 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f2f7; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
 html[data-contrast="high"] pre { background: #fff; }
+
+/* The guided demo (demo/demo-mode.js). */
+.demo-banner { background: var(--warn-bg); color: var(--warn-fg); border: 2px solid currentColor; border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+.demo-banner a { color: inherit; font-weight: 600; }
+.demo-link { display: inline-block; font-weight: 600; margin: 0 0 8px; }
