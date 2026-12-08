@@ -5,8 +5,9 @@
 // network, which reads the venue's published facts.
 
 /**
- * The venues the planner can ask. "page" is relative to the planner's page; "assistant"
- * is the partner tool name the planner's agent uses for that venue.
+ * The venues the planner can ask. "page" and "network" (the venue's agent network
+ * address) are relative to the planner's page; "assistant" is the partner tool name the
+ * planner's agent uses for that venue.
  */
 export const VENUES = [
   {
@@ -15,6 +16,7 @@ export const VENUES = [
     kind: "Museum of the harbour, boats and shore life",
     area: "Harbour front",
     page: "venues/tidemark-museum/index.html",
+    network: "venues/tidemark-museum/tidemark_museum",
     assistant: "access_day_venues_tidemark_museum_tidemark_museum",
   },
   {
@@ -23,6 +25,7 @@ export const VENUES = [
     kind: "Small café for breakfast, lunch and cake",
     area: "Old town",
     page: "venues/kettlewick-cafe/index.html",
+    network: "venues/kettlewick-cafe/kettlewick_cafe",
     assistant: "access_day_venues_kettlewick_cafe_kettlewick_cafe",
   },
   {
@@ -31,6 +34,7 @@ export const VENUES = [
     kind: "Botanic garden with glasshouses and a sensory garden",
     area: "Fernbrook valley",
     page: "venues/fernbrook-gardens/index.html",
+    network: "venues/fernbrook-gardens/fernbrook_gardens",
     assistant: "access_day_venues_fernbrook_gardens_fernbrook_gardens",
   },
 ];
