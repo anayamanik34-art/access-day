@@ -87,3 +87,84 @@ for (const [id, folder] of Object.entries(VENUE_FOLDERS)) {
     assert.deepEqual(registered[0].callerOrigins, ["*"]);
   });
 }
+
+test("check_day reports overlaps, unknown venues and tight travel without changing a plan", () => {
+  const result = Planner.checkDay({ stops: [
+    { venueId: "fernbrook_gardens", start: "12:00", end: "14:00" },
+    { venueId: "tidemark_museum", start: "10:00", end: "11:50" },
+    { venueId: "nowhere", start: "15:00", end: "16:00" },
+  ] });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.stops.map((stop) => stop.venueId), ["tidemark_museum", "fernbrook_gardens"]);
+  assert.equal(result.travel[0].minutes, 18);
+  assert.equal(result.travel[0].tight, true);
+  assert.match(result.warnings[0], /Only 10 minutes/);
+  assert.match(result.problems[0], /Stop 3/);
+  assert.equal(result.fits, false);
+  const good = Planner.checkDay({ stops: [
+    { venueId: "tidemark_museum", start: "10:00", end: "11:30" },
+    { venueId: "kettlewick_cafe", start: "12:00", end: "13:00" },
+  ] });
+  assert.equal(good.fits, true);
+  assert.equal(Planner.checkDay({ stops: [] }).ok, false);
+});
+
+test("the plan exports as text and as a calendar file on the next visit day", () => {
+  const planner = new Planner();
+  assert.equal(planner.toCalendar(), "", "no file without a day and a stop");
+  planner.setVisit({ day: "tuesday", needs: ["wheelchair"] });
+  planner.addStop({ venueId: "tidemark_museum", start: "10:00", end: "11:30", accessSummary: "Step-free, with lifts; quiet before 11." });
+  planner.addStop({ venueId: "kettlewick_cafe", start: "12:00", end: "13:00", accessSummary: "" });
+  // Tuesday 8 December 2026 counts as the next Tuesday on that day.
+  assert.equal(Planner.nextDate("tuesday", new Date(2026, 11, 8)).getDate(), 8);
+  assert.equal(Planner.nextDate("monday", new Date(2026, 11, 8)).getDate(), 14);
+  const ics = planner.toCalendar(new Date(2026, 11, 8));
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
+  assert.match(ics, /DTSTART:20261208T100000/);
+  assert.match(ics.replace(/\r\n /g, ""), /Step-free\\, with lifts\\; quiet/);
+  for (const line of ics.split("\r\n")) {
+    assert.ok(Buffer.byteLength(line) <= 75, `line too long: ${line}`);
+  }
+  const text = planner.toText();
+  assert.match(text, /Tuesday/);
+  assert.match(text, /about 12 min step-free/);
+});
+
+test("display preferences accept only known values", async () => {
+  const { DisplayPrefs } = await import("../shared/display-prefs.js");
+  assert.equal(DisplayPrefs.check({ text: "large", contrast: "high" }).ok, true);
+  assert.equal(DisplayPrefs.check({ text: "huge" }).field, "text");
+  assert.equal(DisplayPrefs.check({ colour: "pink" }).ok, false);
+  const result = DisplayPrefs.set({ motion: "reduced" });
+  assert.equal(result.ok, true);
+  assert.equal(result.display.motion, "reduced");
+  assert.equal(result.display.text, "standard");
+});
+
+test("the planner's bridge shares only public reads, with every site", async () => {
+  const manifest = JSON.parse(readFileSync(new URL("../agent-manifest.json", import.meta.url)));
+  const bridgeManifest = JSON.parse(readFileSync(new URL("../bridge/agent-manifest.json", import.meta.url)));
+  assert.equal(bridgeManifest.actions.module, "./bridge-actions.js");
+  const { registerActions } = await import("../bridge/bridge-actions.js");
+  const shared = [];
+  registerActions({ register: (action) => shared.push(action) });
+  assert.deepEqual(shared.map((action) => action.name).sort(), ["check_day", "get_directory"]);
+  for (const action of shared) {
+    assert.equal(action.effect, "read");
+    assert.equal(action.availability, "bridge");
+    assert.deepEqual(action.callerOrigins, ["*"]);
+    assert.ok(manifest.actions.agentTools.includes(action.name), `${action.name} is in agentTools`);
+  }
+  const directory = await shared.find((action) => action.name === "get_directory").execute({});
+  assert.equal(directory.venues.length, 3);
+  assert.ok(directory.venues.every((venue) => /\/venues\/.+\/[a-z_]+$/.test(venue.network)));
+});
+
+test("every planner agentTools name is registered by the page", async () => {
+  const manifest = JSON.parse(readFileSync(new URL("../agent-manifest.json", import.meta.url)));
+  const { registerActions } = await import("../site-actions.js");
+  const names = [];
+  registerActions({ register: (action) => names.push(action.name) });
+  assert.deepEqual([...names].sort(), [...manifest.actions.agentTools].sort());
+});

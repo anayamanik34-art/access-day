@@ -54,17 +54,23 @@ function scriptedReply(body, log) {
     if (results.length < steps.length) {
       return steps[results.length];
     }
-    if (results.length === steps.length) {
-      let answer = last;
-      try {
-        answer = JSON.parse(last).text || last;
-      } catch {
-        // A plain-text reply is used as it is.
-      }
-      answer = answer.slice(0, 380);
-      return { tool: "website_add_stop", args: { venueId: "tidemark_museum", start: "10:00", end: "11:30", accessSummary: answer } };
+    // The museum's answer is the third tool result.
+    let answer = results[2].content;
+    try {
+      answer = JSON.parse(answer).text || answer;
+    } catch {
+      // A plain-text reply is used as it is.
     }
-    return { text: "Your Tuesday starts at Tidemark Museum from 10:00 to 11:30, during its relaxed opening." };
+    answer = answer.slice(0, 380);
+    const later = [
+      { tool: "website_check_day", args: { stops: [{ venueId: "tidemark_museum", start: "10:00", end: "11:30" }] } },
+      { tool: "website_add_stop", args: { venueId: "tidemark_museum", start: "10:00", end: "11:30", accessSummary: answer } },
+      { tool: "website_set_display", args: { text: "large", contrast: "high" } },
+    ];
+    if (results.length < steps.length + later.length) {
+      return later[results.length - steps.length];
+    }
+    return { text: "Your Tuesday starts at Tidemark Museum from 10:00 to 11:30, during its relaxed opening. I made the text larger with high contrast." };
   }
   return { text: "No script for this agent." };
 }
@@ -126,6 +132,26 @@ assert.match(await planner.locator("#plan-summary").innerText(), /Tuesday/);
 await planner.waitForFunction(() => document.querySelector("#ns-msgs").innerText.includes("relaxed opening"), null, { timeout: 30000 });
 assert.ok(modelLog.includes("venue"), "the museum's agent ran in this browser");
 console.log("ok planner asked the museum network and added the stop");
+const display = await planner.evaluate(() => ({ text: document.documentElement.dataset.text, contrast: document.documentElement.dataset.contrast }));
+assert.deepEqual(display, { text: "large", contrast: "high" }, "the assistant changed the page's display");
+console.log("ok planner changed the display for the visitor");
+
+// 4. The plan can leave the page: a calendar file and a print view.
+assert.ok(await planner.locator("#plan-actions").isVisible(), "export buttons show once there is a stop");
+const [download] = await Promise.all([planner.waitForEvent("download"), planner.click("#download-plan")]);
+assert.match(download.suggestedFilename(), /^access-day-tuesday\.ics$/);
+const ics = await (await download.createReadStream()).toArray();
+assert.match(Buffer.concat(ics).toString(), /SUMMARY:Tidemark Museum/);
+await planner.emulateMedia({ media: "print" });
+assert.equal(await planner.locator("#assistant").isVisible(), false, "print shows only the plan");
+await planner.emulateMedia({ media: "screen" });
+console.log("ok plan exports as a calendar file and prints on its own");
+
+// 5. The Display menu works by keyboard-free clicks too, and resets.
+await planner.click(".display-menu summary");
+await planner.click("text=Back to standard");
+assert.equal(await planner.evaluate(() => document.documentElement.dataset.text), "standard");
+console.log("ok display menu resets to standard");
 console.log(`  stop: ${stop.replace(/\s+/g, " ")}`);
 
 await planner.screenshot({ path: process.env.SCREENSHOT || "/tmp/access-day-planner.png", fullPage: true });
