@@ -1,0 +1,83 @@
+{
+  "brand": "Access Day Planner",
+  "networks": [
+    {
+      "name": "access_day_planner",
+      "front_man": "access_day_planner",
+      "hocon": "./access_day_planner.network.json",
+      "description": "Plan an accessible day out in Larkhaven: tell it your access needs and it asks each venue's own access assistant, then builds an itinerary with honest notes on barriers.",
+      "tags": [
+        "agentified-website",
+        "accessibility",
+        "access-day-planner"
+      ],
+      "sample_queries": [
+        "I use a wheelchair and need a changing room with a hoist. Which Larkhaven venues work for me on Saturday?",
+        "Plan a quiet Tuesday for me: noise and crowds are hard, and I have an assistance dog.",
+        "Add Fernbrook Gardens to my plan for Sunday from 10:00 to 12:00.",
+        "What is the step-free way to get from Tidemark Museum to Fernbrook Gardens?",
+        "Can you book taxis between the venues for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://anayamanik34-art.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the Access Day venue networks in allowed_peers, after the visitor agrees when the venue is on another origin."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "access_day_planner",
+    "front_man": "access_day_planner",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#4b2a7b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "access_day_planner",
+        "front_man": "access_day_planner",
+        "aliases": [
+          "access_day_planner"
+        ],
+        "url": "access_day_planner"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_plan",
+      "set_visit",
+      "add_stop",
+      "remove_stop",
+      "clear_plan"
+    ]
+  }
+}

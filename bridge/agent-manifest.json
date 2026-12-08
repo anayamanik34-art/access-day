@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "access_day_planner"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

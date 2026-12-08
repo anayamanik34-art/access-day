@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Access information for Fernbrook Gardens in Larkhaven: entrance, toilets, quiet times, hearing, sight and more. Ask the venue's assistant any access question.">
+    <title>Fernbrook Gardens · Access guide</title>
+    <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../shared/venue.css">
+    <script type="module" src="js/venue.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body class="venue-garden">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="index.html">Fernbrook <span>Gardens</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#access">Access guide</a>
+        <a href="#hours">Opening hours</a>
+        <a href="#assistant">Ask about access</a>
+        <a href="../../index.html">Access Day planner</a>
+      </nav>
+    </header>
+    <main id="main">
+      <div id="venue-root">
+        <section class="intro" aria-labelledby="venue-name">
+          <p class="eyebrow" id="venue-address">Fernbrook Road, Larkhaven</p>
+          <h1 id="venue-name">Fernbrook Gardens</h1>
+          <p id="venue-kind" class="lead">Botanic garden with glasshouses, a sensory garden and woodland trail</p>
+          <p class="note">Demo site: Fernbrook Gardens and the town of Larkhaven are fictional, made for the Access Day project. Facts last checked <span id="venue-checked"></span>.</p>
+          <p id="venue-contact"></p>
+        </section>
+
+        <section id="access" aria-labelledby="access-heading">
+          <h2 id="access-heading">Access guide</h2>
+          <p>Jump to a topic:</p>
+          <div id="topic-nav" class="topic-nav"></div>
+          <div id="access-topics"></div>
+          <section id="barriers" class="barriers" aria-labelledby="barriers-heading">
+            <h3 id="barriers-heading">Known barriers</h3>
+            <p>We list what might stop you, so there are no surprises on the day.</p>
+            <ul id="barrier-list"></ul>
+          </section>
+          <noscript><p>Please turn on JavaScript to see the access guide, or call us on 555-0189.</p></noscript>
+        </section>
+
+        <section id="hours" aria-labelledby="hours-heading">
+          <h2 id="hours-heading">Opening hours</h2>
+          <table id="venue-hours"><caption class="visually-hidden">Opening hours by day</caption><tbody></tbody></table>
+          <p id="venue-quiet" class="note"></p>
+        </section>
+      </div>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Fernbrook Gardens about access</h2>
+        <p>Ask anything about getting in, getting around, toilets, quiet times, hearing or sight support. The assistant answers only from this page's facts and tells you about barriers honestly.</p>
+        <p class="assistant-note">Your messages and this page's data go to the AI provider you choose in the settings below.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p>Part of <a href="../../index.html">Access Day</a>, an open agentic web demo. Other agent sites can ask this venue's assistant through its <a href="agent-manifest.json">agent manifest</a>.</p>
+    </footer>
+  </body>
+</html>

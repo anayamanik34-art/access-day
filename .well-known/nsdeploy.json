@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "access_day_planner",
+      "front_man": "access_day_planner",
+      "aliases": [
+        "access_day_planner"
+      ],
+      "url": "access_day_planner"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "tidemark_museum"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

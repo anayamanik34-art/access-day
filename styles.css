@@ -1,0 +1,36 @@
+/* Access Day planner page. */
+@import url("shared/base.css");
+
+.planner-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.planner-layout .assistant { margin-top: 0; }
+.planner-layout .assistant h2,
+.planner-layout .panel h2 { margin-top: 0; }
+.planner-layout .assistant-panels { grid-template-columns: 1fr; }
+.planner-layout [data-ns-slot="agents"] { max-height: 260px; overflow: auto; }
+#plan { position: sticky; top: 16px; }
+.plan-summary { font-weight: 600; background: var(--brand-soft); border-radius: 8px; padding: 8px 12px; }
+.plan-status { min-height: 1.5em; color: var(--muted); font-size: 0.95rem; }
+.itinerary { list-style: none; padding: 0; margin: 0 0 12px; }
+.stop { border-left: 4px solid var(--brand); padding: 8px 12px; margin: 0 0 12px; background: #faf9fc; border-radius: 0 8px 8px 0; }
+.stop h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.stop-time { margin: 0; font-weight: 700; color: var(--brand); }
+.stop-summary { margin: 4px 0 8px; font-size: 0.95rem; }
+.stop button { padding: 4px 12px; font-size: 0.9rem; }
+.warnings { padding: 0; list-style: none; }
+.warnings li { background: var(--warn-bg); color: var(--warn-fg); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; }
+.warnings li::before { content: "⚠ "; }
+.manual { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+.manual summary { font-weight: 600; cursor: pointer; }
+.manual button[type=submit] { margin-top: 12px; }
+.check { font-weight: 400; display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.check input { width: auto; margin-top: 6px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.venue-list { padding-left: 1.2em; }
+.venue-list li { margin: 6px 0; }
+.how li { margin: 8px 0; max-width: 46em; }
+
+@media (max-width: 900px) {
+  .planner-layout { grid-template-columns: 1fr; }
+  #plan { position: static; }
+  main { padding: 16px; }
+}
