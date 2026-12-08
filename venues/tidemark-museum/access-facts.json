@@ -1,0 +1,126 @@
+{
+  "$schema": "https://anayamanik34-art.github.io/access-day/tools/access-facts/access-facts.schema.json",
+  "spec": "open-access-facts/0.1",
+  "venue": {
+    "id": "tidemark_museum",
+    "name": "Tidemark Museum",
+    "kind": "Museum of Larkhaven's harbour, boats and shore life",
+    "address": "3 Quayside Row, Larkhaven",
+    "phone": "555-0161",
+    "email": "access@tidemark.example",
+    "page": "https://anayamanik34-art.github.io/access-day/venues/tidemark-museum/",
+    "agent_network": "https://anayamanik34-art.github.io/access-day/venues/tidemark-museum/tidemark_museum",
+    "opening_hours": {
+      "monday": null,
+      "tuesday": {
+        "open": "10:00",
+        "close": "17:00"
+      },
+      "wednesday": {
+        "open": "10:00",
+        "close": "17:00"
+      },
+      "thursday": {
+        "open": "10:00",
+        "close": "17:00"
+      },
+      "friday": {
+        "open": "10:00",
+        "close": "17:00"
+      },
+      "saturday": {
+        "open": "10:00",
+        "close": "17:00"
+      },
+      "sunday": {
+        "open": "11:00",
+        "close": "16:00"
+      }
+    },
+    "quiet_times": "Tuesday 10:00 to 12:00 is a relaxed opening: sound effects off, lights lower and fewer visitors.",
+    "typical_visit_minutes": 90
+  },
+  "last_checked": "2026-11-30",
+  "topics": {
+    "arrival": {
+      "title": "Getting here and parking",
+      "facts": [
+        "Four accessible parking bays in the Quayside Row car park, 30 metres from the entrance on level paving.",
+        "Drop-off point right outside the main door.",
+        "The Harbour Front stop for the low-floor 12 bus is 150 metres away on a level path."
+      ]
+    },
+    "entrance": {
+      "title": "Entrance",
+      "facts": [
+        "Step-free main entrance with automatic doors 1.2 metres wide.",
+        "The ticket desk has a lowered section at 76 cm."
+      ]
+    },
+    "getting_around": {
+      "title": "Getting around inside",
+      "facts": [
+        "Ground and first floor are step-free, linked by a lift (door 90 cm, car 1.1 by 1.4 metres).",
+        "The Lighthouse Lens room is reached only by 22 stairs; a video tour of it plays on the ground floor.",
+        "Two manual wheelchairs to borrow free at the desk, first come first served."
+      ]
+    },
+    "toilets": {
+      "title": "Toilets",
+      "facts": [
+        "Accessible toilet on each floor.",
+        "Full changing room on the ground floor, with a ceiling hoist and an adult-sized changing bench."
+      ]
+    },
+    "seating_and_rest": {
+      "title": "Seating and rest",
+      "facts": [
+        "Benches with backrests in every gallery.",
+        "Folding stools to borrow at the desk.",
+        "A quiet room next to the lift on the first floor can be used any time."
+      ]
+    },
+    "sensory": {
+      "title": "Sensory",
+      "facts": [
+        "The Storm Gallery has loud sound effects and flashing lights every 10 minutes, with warning signs at the door.",
+        "Ear defenders and a sensory map are free at the desk.",
+        "The busiest time is 13:00 to 15:00 on weekends."
+      ]
+    },
+    "hearing": {
+      "title": "Hearing",
+      "facts": [
+        "Hearing loop at the ticket desk and in the film room.",
+        "All films are captioned.",
+        "British Sign Language tour on the first Saturday of each month at 11:00."
+      ]
+    },
+    "sight": {
+      "title": "Sight",
+      "facts": [
+        "Large-print and braille gallery guides at the desk.",
+        "Audio guide on free loan, with tactile buttons.",
+        "Touch table of ship models and shells on the ground floor."
+      ]
+    },
+    "assistance": {
+      "title": "Assistance and tickets",
+      "facts": [
+        "Assistance dogs welcome everywhere; water bowl at the desk.",
+        "A companion or carer gets in free.",
+        "Staff can meet you at the door if you call ahead."
+      ]
+    }
+  },
+  "known_barriers": [
+    "The Lighthouse Lens room has stairs only (22 steps).",
+    "The Storm Gallery has loud sounds and flashing lights.",
+    "Closed on Mondays."
+  ],
+  "cannot_do_here": [
+    "book or sell tickets online",
+    "reserve a wheelchair in advance",
+    "arrange transport"
+  ]
+}

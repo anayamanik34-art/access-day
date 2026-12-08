@@ -1,0 +1,37 @@
+{
+  "$schema": "../access-facts.schema.json",
+  "spec": "open-access-facts/0.1",
+  "venue": {
+    "id": "example_library",
+    "name": "Example Library",
+    "kind": "Public library",
+    "address": "1 Example Street",
+    "page": "https://library.example/",
+    "agent_network": "https://library.example/agents/example_library",
+    "opening_hours": {
+      "monday": { "open": "09:00", "close": "18:00" },
+      "tuesday": { "open": "09:00", "close": "18:00" },
+      "wednesday": { "open": "09:00", "close": "18:00" },
+      "thursday": { "open": "09:00", "close": "20:00" },
+      "friday": { "open": "09:00", "close": "18:00" },
+      "saturday": { "open": "10:00", "close": "16:00" },
+      "sunday": null
+    },
+    "quiet_times": "Weekday mornings before 11:00.",
+    "typical_visit_minutes": 60
+  },
+  "last_checked": "2026-12-01",
+  "topics": {
+    "arrival": { "title": "Getting here", "facts": ["Two accessible parking bays at the front door."] },
+    "entrance": { "title": "Entrance", "facts": ["Level entrance with a power-assisted door."] },
+    "getting_around": { "title": "Getting around inside", "facts": ["All floors are linked by a lift."] },
+    "toilets": { "title": "Toilets", "facts": ["Accessible toilet on the ground floor. No changing room with a hoist."] },
+    "seating_and_rest": { "title": "Seating", "facts": ["Chairs with armrests on every floor."] },
+    "sensory": { "title": "Sensory", "facts": [] },
+    "hearing": { "title": "Hearing", "facts": ["Hearing loop at the help desk."] },
+    "sight": { "title": "Sight", "facts": ["Large-print and audio books on the ground floor."] },
+    "assistance": { "title": "Assistance", "facts": ["Assistance dogs welcome."] }
+  },
+  "known_barriers": ["No changing room with a hoist."],
+  "cannot_do_here": ["reserve study rooms online"]
+}

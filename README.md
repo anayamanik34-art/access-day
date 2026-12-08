@@ -69,6 +69,15 @@ npm install && npm run test:browser        # end to end, with the local server r
 
 The browser check uses a scripted stand-in for the AI provider, so it needs no key. It checks that the planner saves the visit, runs the museum's own network in the browser, and adds a stop that carries a fact the museum's network read from the museum's own data.
 
+## Tools for the community
+
+Two tools built for Access Day that any agentic website can use:
+
+- [**agentic-web-lint**](tools/agentic-web-lint/): checks a site folder against the open agentic web spec before you publish it, with each finding tied to a spec section. Runs in CI with no dependencies.
+- [**Open Access Facts**](tools/access-facts/): a small JSON format, validator, drop-in site action and starter agent so any venue can publish access facts that its own agent answers from. The three venues publish theirs as `venues/<venue>/access-facts.json`.
+
+Every pull request runs the unit tests, the spec linter, the end-to-end browser check and an accessibility check (WCAG 2.2 AA with axe-core): see `.github/workflows/checks.yml` and [the Phase 4 audit](docs/phase-4-audit.md).
+
 ## Hosting
 
 GitHub Pages serves this repository as it is. `.nojekyll` keeps the `.well-known/` folders. GitHub Pages already sends `Access-Control-Allow-Origin: *` and does not block framing, which the spec's public files and action bridges need.
