@@ -11,7 +11,7 @@ Work top to bottom. **You** marks the steps only you can do. Everything else can
 | ☐ | Open https://anayamanik34-art.github.io/access-day/ in a private window and check the planner and all three venue pages load | You | Proves the public URL works for a judge with no setup |
 | ☐ | Run the official `check_partner.mjs` against each live network URL | Repo | Confirms CORS headers on the live site (audit gap 9) |
 | ☐ | Confirm the no-key demo works on the live site with no key saved | Repo | Judges may not have a key. This is the first thing they will try (audit gap 2) |
-| ☐ | Confirm the barrier-checker agent is merged, or remove it from the description and script | Repo | Never describe a feature the site does not have |
+| ☑ | Confirm the barrier-checker agent is merged, or remove it from the description and script | Repo | Never describe a feature the site does not have |
 | ☐ | `npm test`, `npm run test:browser` and `npm run test:a11y` all pass on `main` | Repo | An access product with accessibility failures undercuts the idea |
 | ☐ | One full run on the live site with a real model through Otari, start to finish | You | Your real key, your account. Do this once before recording so there are no surprises |
 | ☐ | Decide on the second origin for one venue (audit gap 3) | You | Optional. If done, the spec's consent card appears and goes in the video. If not, skip shot 5b |

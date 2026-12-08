@@ -25,16 +25,16 @@ Access Day is four open agentic websites in the fictional town of Larkhaven: a p
 
 - **You say what you need, in your own words.** "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch." Or pick needs from the form: wheelchair, short walks only, changing room with a hoist, low vision, Deaf or hard of hearing, sensory, assistance dog, food needs.
 - **The planner asks each venue's own agent.** Your browser loads each venue's published agent network and runs it. The venue's agent answers only from the venue's own access facts.
-- **You get an honest day.** A timeline with times, step-free travel between stops, and every barrier named, such as "the glasshouse path is gravel". The planner checks the day's times, overlaps and travel before it suggests it. [Confirm before submitting: a second agent, the barrier checker, reviews the day against your needs before you see it.]
+- **You get an honest day.** A timeline with times, step-free travel between stops, and every barrier named, such as "the woodland trail is gravel and steep". Before you see the day, a second agent, the barrier checker, checks its times, overlaps and step-free travel, and compares each of your needs with what each venue said.
 - **The agents act on the page.** The planner fills in your visit and adds stops to your itinerary. Say "make the text bigger" and it changes the display. On a venue page, the venue's agent opens the access topic you asked about.
 - **Take the plan with you.** Add to calendar, copy as text, or print just the plan.
 - **Accessible by design.** A Display menu on every page for larger text, high contrast, reduced motion and wider spacing. Checked with axe-core against WCAG 2.2 AA at desktop and 320 px wide.
 - **Other sites can call it.** A hotel, a tourist office or a disability support group can add the planner's network address to their own agent and plan days for their visitors. The planner's public directory and day check are shared through its action bridge.
-- **No server, your key.** Everything runs in the browser. Connect with Otari or OpenRouter, or paste a key from another provider. The key stays in your browser and is never sent to a venue. [Confirm before submitting: a no-key demo lets anyone try it first.]
+- **No server, your key.** Everything runs in the browser. Connect with Otari or OpenRouter, or paste a key from another provider. The key stays in your browser and is never sent to a venue. No key? The guided demo lets anyone try the whole flow first. It says plainly that a simple rule-based stand-in replaces the AI model, while the agent networks, the venue calls and every fact stay real.
 
 ## How I built it
 
-- **The spec, all the way through.** Each of the four sites publishes an `agent-manifest.json` and a resolved `*.network.json`, built from a `.hocon` source with the official `build_network.mjs`. The `runtime/` folder is the official browser runtime, unchanged.
+- **The spec, all the way through.** The planner's network has two agents: the front agent and the barrier checker. Each of the four sites publishes an `agent-manifest.json` and a resolved `*.network.json`, built from a `.hocon` source with the official `build_network.mjs`. The `runtime/` folder is the official browser runtime, unchanged.
 - **Site-to-site calls.** The planner names each venue's network URL as a partner, with a closed peer policy. The browser fetches each venue's manifest and network and runs it on the visitor's own model. Venues share their public access facts through their action bridges.
 - **Website actions.** The planner registers `set_visit`, `add_stop`, `remove_stop`, `clear_plan`, `check_day`, `set_display` and `get_directory`. Venues register actions to read their facts and open an access topic.
 - **Plain HTML, CSS and JavaScript,** hosted on GitHub Pages. No build step for the pages and no backend.
@@ -48,14 +48,14 @@ Access Day is four open agentic websites in the fictional town of Larkhaven: a p
 ## Challenges I ran into
 
 - **Making the agent honest.** An access planner that guesses is worse than none. Every venue agent is told to answer only from its facts and to say "the venue has not published this" when it does not know. The planner must name barriers, not hide them.
-- **Judges and visitors without a key.** A static site cannot hold a key. [Describe the no-key path you shipped.]
+- **Judges and visitors without a key.** A static site cannot hold a key. So I built a guided demo: open any page with `?demo=1` and a small rule-based stand-in answers in place of the AI model, inside the browser. It is labelled on screen, it sends nothing off the site, and everything else is real, so judges can see the planner call each venue's own network and act on the page.
 - **Accessibility of the chat itself.** The axe check found the chat list could not be scrolled by keyboard on small screens. I fixed it on every page.
 - **Otari:** [one sentence from otari.md].
 
 ## Accomplishments I'm proud of
 
 - A venue's own agent answers for that venue, in the visitor's browser, with no server in between. That is the open agentic web doing something a normal website cannot.
-- The planner is accessible itself: zero WCAG 2.2 AA violations at desktop width, plus a Display menu the agent can control by voice or text.
+- The planner is accessible itself: zero WCAG 2.2 AA violations at desktop width, plus a Display menu the agent can also change when you ask.
 - Two reusable tools other builders can use today.
 
 ## What I learned

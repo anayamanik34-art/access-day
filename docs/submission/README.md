@@ -12,4 +12,4 @@ Everything needed to submit Access Day to the Open Agentic Web Challenge on Devp
 | [`screenshots.md`](screenshots.md) | Five screenshots to take, in order, with captions |
 | [`otari.md`](otari.md) | The Otari account and feedback fields |
 
-Text in `[square brackets]` is a placeholder to fill in or a feature to confirm once Phase 3 and 4 are merged. Remove every bracket before you paste anything into Devpost.
+Text in `[square brackets]` is a placeholder only you can fill in, such as your Otari sentence. Phases 3 and 4 are merged, and the barrier checker and guided demo are described as shipped. Remove every bracket before you paste anything into Devpost.
