@@ -1,0 +1,56 @@
+# Spec, unit, browser and accessibility checks on every push and pull request.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  spec-and-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit and spec-conformance tests
+        run: npm test
+      - name: agentic-web-lint on every site
+        run: |
+          for site in . venues/*/; do node tools/agentic-web-lint/lint.mjs "$site"; done
+      - name: Open Access Facts are valid and up to date
+        run: |
+          node scripts/export-access-facts.mjs --check
+          node tools/access-facts/validate.mjs venues/*/access-facts.json
+
+  browser-and-accessibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the official agentic-web build tools
+        run: git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web ../agentic-web
+      - name: Published networks match their .hocon sources
+        run: |
+          SKILL=../agentic-web/skills/agentify-website
+          node $SKILL/scripts/build_network.mjs access_day_planner.hocon --manifest agent-manifest.json
+          for dir in venues/*/; do
+            node $SKILL/scripts/build_network.mjs "$dir"*.hocon --manifest "$dir"agent-manifest.json
+          done
+          git diff --exit-code -- '*.network.json' '*agent-manifest.json' '*agent-mcp.json' '*.well-known*' \
+            || (echo "A published network is out of date. Rebuild it and commit the result." && exit 1)
+      - run: npm ci
+      - name: Start the local server
+        run: |
+          node scripts/serve-local.mjs --skill ../agentic-web/skills/agentify-website --port 8080 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/access-day/ >/dev/null && break; sleep 1; done
+      - name: End-to-end browser check
+        run: npm run test:browser
+      - name: Accessibility check (WCAG 2.2 AA)
+        run: npm run test:a11y

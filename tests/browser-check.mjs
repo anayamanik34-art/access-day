@@ -44,7 +44,16 @@ function scriptedReply(body, log) {
     const state = facts.result || facts;
     return { text: `Met for wheelchair users. ${state.access.entrance.facts[0]} Barrier: ${state.known_barriers[0]} Open Tuesday ${state.venue.opening_hours.tuesday.open} to ${state.venue.opening_hours.tuesday.close}.` };
   }
-  if (tools.includes("website_get_plan")) {
+  const system = body.messages.find((message) => message.role === "system")?.content || "";
+  if (/You check a draft day/.test(system)) {
+    log.push("checker");
+    if (!results.length) {
+      return { tool: "website_check_day", args: { stops: [{ venueId: "tidemark_museum", start: "10:00", end: "11:30" }] } };
+    }
+    const check = JSON.parse(last);
+    return { text: `Tidemark Museum 10:00-11:30: wheelchair met. fits: ${(check.result || check).fits ? "yes" : "no"}` };
+  }
+  if (tools.includes("barrier_checker")) {
     log.push("planner");
     const steps = [
       { tool: "website_get_plan", args: {} },
@@ -54,17 +63,23 @@ function scriptedReply(body, log) {
     if (results.length < steps.length) {
       return steps[results.length];
     }
-    if (results.length === steps.length) {
-      let answer = last;
-      try {
-        answer = JSON.parse(last).text || last;
-      } catch {
-        // A plain-text reply is used as it is.
-      }
-      answer = answer.slice(0, 380);
-      return { tool: "website_add_stop", args: { venueId: "tidemark_museum", start: "10:00", end: "11:30", accessSummary: answer } };
+    // The museum's answer is the third tool result.
+    let answer = results[2].content;
+    try {
+      answer = JSON.parse(answer).text || answer;
+    } catch {
+      // A plain-text reply is used as it is.
     }
-    return { text: "Your Tuesday starts at Tidemark Museum from 10:00 to 11:30, during its relaxed opening." };
+    answer = answer.slice(0, 380);
+    const later = [
+      { tool: "barrier_checker", args: { request: "Needs: wheelchair, quiet. STOP tidemark_museum 10:00-11:30. Museum said: step-free entrance." } },
+      { tool: "website_add_stop", args: { venueId: "tidemark_museum", start: "10:00", end: "11:30", accessSummary: answer } },
+      { tool: "website_set_display", args: { text: "large", contrast: "high" } },
+    ];
+    if (results.length < steps.length + later.length) {
+      return later[results.length - steps.length];
+    }
+    return { text: "Your Tuesday starts at Tidemark Museum from 10:00 to 11:30, during its relaxed opening. I made the text larger with high contrast." };
   }
   return { text: "No script for this agent." };
 }
@@ -112,6 +127,10 @@ planner.on("console", (message) => { if (message.type() === "error") errors.push
 await planner.goto(BASE);
 await planner.waitForFunction(() => document.querySelector("#assistant-status").textContent.includes("connected"), null, { timeout: 15000 });
 console.log("ok planner assistant connected");
+assert.deepEqual(await planner.evaluate(() => {
+  const list = document.querySelector("#ns-msgs");
+  return [list.getAttribute("tabindex"), list.getAttribute("role"), list.getAttribute("aria-label")];
+}), ["0", "log", "Conversation"], "the chat list is a named log keyboard users can scroll");
 
 // 3. Ask the planner. It saves the visit, asks the museum's own network (which reads the
 // museum's facts through the museum's bridge), and adds a stop with the museum's answer.
@@ -125,8 +144,55 @@ assert.match(stop, /automatic doors/, "the stop carries a fact the museum's netw
 assert.match(await planner.locator("#plan-summary").innerText(), /Tuesday/);
 await planner.waitForFunction(() => document.querySelector("#ns-msgs").innerText.includes("relaxed opening"), null, { timeout: 30000 });
 assert.ok(modelLog.includes("venue"), "the museum's agent ran in this browser");
+assert.ok(modelLog.includes("checker"), "the planner's barrier checker ran");
 console.log("ok planner asked the museum network and added the stop");
+const display = await planner.evaluate(() => ({ text: document.documentElement.dataset.text, contrast: document.documentElement.dataset.contrast }));
+assert.deepEqual(display, { text: "large", contrast: "high" }, "the assistant changed the page's display");
+console.log("ok planner changed the display for the visitor");
+
+// 4. The plan can leave the page: a calendar file and a print view.
+assert.ok(await planner.locator("#plan-actions").isVisible(), "export buttons show once there is a stop");
+const [download] = await Promise.all([planner.waitForEvent("download"), planner.click("#download-plan")]);
+assert.match(download.suggestedFilename(), /^access-day-tuesday\.ics$/);
+const ics = await (await download.createReadStream()).toArray();
+assert.match(Buffer.concat(ics).toString(), /SUMMARY:Tidemark Museum/);
+await planner.emulateMedia({ media: "print" });
+assert.equal(await planner.locator("#assistant").isVisible(), false, "print shows only the plan");
+await planner.emulateMedia({ media: "screen" });
+console.log("ok plan exports as a calendar file and prints on its own");
+
+// 5. The Display menu works by keyboard-free clicks too, and resets.
+await planner.click(".display-menu summary");
+await planner.click("text=Back to standard");
+assert.equal(await planner.evaluate(() => document.documentElement.dataset.text), "standard");
+console.log("ok display menu resets to standard");
 console.log(`  stop: ${stop.replace(/\s+/g, " ")}`);
+
+// 6. The guided demo runs the whole flow with no AI key and no request to any provider.
+const demoContext = await browser.newContext();
+const outside = [];
+demoContext.on("request", (request) => {
+  if (!request.url().startsWith(new URL(BASE).origin)) {
+    outside.push(request.url());
+  }
+});
+const demo = await demoContext.newPage();
+demo.on("pageerror", (error) => errors.push(`demo: ${error.message}`));
+await demo.goto(`${BASE}?demo=1`);
+await demo.waitForFunction(() => document.querySelector("#assistant-status").textContent.includes("guided demo"), null, { timeout: 15000 });
+assert.ok(await demo.locator(".demo-banner").isVisible(), "the demo says plainly that no AI runs");
+await demo.fill("#ns-input", "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch.");
+await demo.keyboard.press("Enter");
+await demo.waitForFunction(() => document.querySelector("#ns-msgs").innerText.includes("add them"), null, { timeout: 60000 });
+const proposal = await demo.locator("#ns-msgs").innerText();
+assert.match(proposal, /automatic doors/, "the demo's answer carries the museum's own facts");
+assert.match(proposal, /Barrier check:.*fits: yes/s);
+await demo.fill("#ns-input", "Yes, add them");
+await demo.keyboard.press("Enter");
+await demo.waitForFunction(() => document.querySelectorAll("#itinerary .stop").length === 3, null, { timeout: 60000 });
+assert.deepEqual(outside, [], "the demo sends nothing off the site");
+console.log("ok guided demo planned and added a day with no AI key");
+await demoContext.close();
 
 await planner.screenshot({ path: process.env.SCREENSHOT || "/tmp/access-day-planner.png", fullPage: true });
 await browser.close();

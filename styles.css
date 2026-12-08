@@ -1,36 +1,87 @@
 /* Access Day planner page. */
 @import url("shared/base.css");
 
-.planner-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+/* Start here: three steps under the headline. */
+.steps { list-style: none; padding: 0; margin: 24px 0 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.steps li { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 16px 16px 64px; }
+.steps p { margin: 4px 0 10px; }
+.step-title { font-size: 1.1rem; margin: 0; }
+.step-number { position: absolute; left: 16px; top: 16px; width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; display: grid; place-items: center; }
+
+.planner-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; margin-top: 32px; }
 .planner-layout .assistant { margin-top: 0; }
 .planner-layout .assistant h2,
 .planner-layout .panel h2 { margin-top: 0; }
 .planner-layout .assistant-panels { grid-template-columns: 1fr; }
 .planner-layout [data-ns-slot="agents"] { max-height: 260px; overflow: auto; }
-#plan { position: sticky; top: 16px; }
-.plan-summary { font-weight: 600; background: var(--brand-soft); border-radius: 8px; padding: 8px 12px; }
+#plan { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+#plan-heading:focus { outline: none; }
+.plan-summary { background: var(--brand-soft); border-radius: 8px; padding: 8px 12px; }
+.need-chips { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.need-chips li { background: var(--panel); border: 1px solid var(--brand); color: var(--brand); border-radius: 999px; padding: 1px 10px; font-size: 0.85rem; }
 .plan-status { min-height: 1.5em; color: var(--muted); font-size: 0.95rem; }
-.itinerary { list-style: none; padding: 0; margin: 0 0 12px; }
-.stop { border-left: 4px solid var(--brand); padding: 8px 12px; margin: 0 0 12px; background: #faf9fc; border-radius: 0 8px 8px 0; }
-.stop h3 { margin: 0 0 4px; font-size: 1.1rem; }
+
+/* The itinerary as a timeline: stops with travel between them. */
+.itinerary { list-style: none; padding: 0 0 0 18px; margin: 0 0 12px; border-left: 3px solid var(--border); }
+.stop { position: relative; padding: 10px 12px; margin: 0 0 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.stop::before { content: ""; position: absolute; left: -29px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: var(--brand); border: 3px solid var(--bg); }
+.stop h4 { margin: 0 0 4px; font-size: 1.1rem; }
 .stop-time { margin: 0; font-weight: 700; color: var(--brand); }
 .stop-summary { margin: 4px 0 8px; font-size: 0.95rem; }
-.stop button { padding: 4px 12px; font-size: 0.9rem; }
+.stop-new { animation: stop-arrive 1.6s ease-out; }
+@keyframes stop-arrive { from { background: #fff3c4; transform: translateX(6px); } to { background: var(--panel); transform: none; } }
+.leg { margin: 0 0 10px; padding: 4px 0 4px 4px; font-size: 0.9rem; color: var(--muted); }
+.leg p { margin: 0; }
+.leg-time { font-weight: 600; }
+.leg-time::before { content: "↓ "; }
+.leg-tight { color: var(--warn-fg); }
+.leg-tight .leg-time { background: var(--warn-bg); display: inline-block; padding: 0 6px; border-radius: 4px; }
 .warnings { padding: 0; list-style: none; }
 .warnings li { background: var(--warn-bg); color: var(--warn-fg); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; }
 .warnings li::before { content: "⚠ "; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-actions button { padding: 8px 14px; font-size: 0.95rem; }
+
 .manual { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
 .manual summary { font-weight: 600; cursor: pointer; }
 .manual button[type=submit] { margin-top: 12px; }
 .check { font-weight: 400; display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .check input { width: auto; margin-top: 6px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.venue-list { padding-left: 1.2em; }
-.venue-list li { margin: 6px 0; }
+
+/* Venue cards. Each venue keeps the colour of its own site. */
+.venue-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.venue-card { background: var(--panel); border: 1px solid var(--border); border-top: 6px solid var(--card, var(--brand)); border-radius: var(--radius); padding: 4px 16px 12px; }
+.venue-card h3 { margin: 12px 0 4px; }
+.venue-card p { margin: 4px 0; }
+.venue-card-tidemark_museum { --card: #1d4e6b; }
+.venue-card-kettlewick_cafe { --card: #7a3b12; }
+.venue-card-fernbrook_gardens { --card: #2f5d34; }
+.venue-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px !important; }
 .how li { margin: 8px 0; max-width: 46em; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .planner-layout { grid-template-columns: 1fr; }
-  #plan { position: static; }
-  main { padding: 16px; }
+  #plan { position: static; max-height: none; }
 }
+@media (max-width: 760px) {
+  .steps, .venue-list { grid-template-columns: 1fr; }
+  main { padding: 16px; }
+  .site-header { padding: 12px 16px; }
+}
+
+/* Print only the plan. */
+@media print {
+  :root { font-size: 12pt; }
+  body { background: #fff; }
+  .site-header, .site-footer, .intro, #assistant, #venues, #how, #developers, .manual, .plan-actions, .stop button, .skip-link, #plan-status { display: none !important; }
+  .planner-layout { display: block; margin: 0; }
+  #plan { position: static; border: 0; padding: 0; max-height: none; overflow: visible; }
+  .stop { break-inside: avoid; }
+  .stop h4 a { color: #000; text-decoration: none; }
+  .stop h4 a::after { content: " (" attr(href) ")"; font-size: 0.8em; font-weight: 400; }
+  #plan::after { content: "Planned with Access Day. Larkhaven and its venues are fictional."; display: block; margin-top: 16px; font-size: 0.9em; }
+}
+.plan-actions[hidden] { display: none; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.demo-start { font-weight: 600; }

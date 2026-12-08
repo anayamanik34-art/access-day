@@ -7,6 +7,7 @@
     <title>Access Day · Plan an accessible day out in Larkhaven</title>
     <link rel="icon" href="shared/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
+    <script type="module" src="shared/display-prefs.js"></script>
     <script type="module" src="js/planner.js"></script>
     <script type="module" src="site.js"></script>
   </head>
@@ -19,20 +20,43 @@
         <a href="#assistant">Ask the planner</a>
         <a href="#venues">Venues</a>
         <a href="#how">How it works</a>
+        <a href="#developers">For other sites</a>
       </nav>
+      <div id="display-controls" class="display-controls"></div>
     </header>
     <main id="main">
       <section class="intro" aria-labelledby="intro-heading">
         <p class="eyebrow">Larkhaven · open agentic web demo</p>
         <h1 id="intro-heading">Plan a day out that works for your body, not around it.</h1>
         <p class="lead">Tell the planner your access needs. It asks each venue's own access assistant, in your browser, and builds a day with the barriers named up front.</p>
-        <p class="note">Demo: Larkhaven and its venues are fictional. Your plan stays in this page and is gone when you reload it.</p>
+        <ol class="steps" aria-label="How to start">
+          <li>
+            <span class="step-number" aria-hidden="true">1</span>
+            <h2 class="step-title">Connect an AI model</h2>
+            <p>Sign in with Otari or OpenRouter, or paste a key from another provider. The key stays in your browser.</p>
+            <p class="step-buttons">
+              <button type="button" class="secondary small" data-open-settings>Open AI model settings</button>
+              <a class="demo-start" href="?demo=1#assistant">No key? Try the guided demo</a>
+            </p>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">2</span>
+            <h2 class="step-title">Say what you need</h2>
+            <p>Tell the planner the day and your access needs, in your own words. Or fill in the form under <a href="#plan">Your plan</a>.</p>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">3</span>
+            <h2 class="step-title">Get an honest day</h2>
+            <p>Each venue's own assistant answers. You get times, step-free travel and every barrier, ready to print or add to your calendar.</p>
+          </li>
+        </ol>
+        <p class="note">Demo: Larkhaven and its venues are fictional. Your plan stays in this page and is gone when you reload it. Your display choices are saved in this browser.</p>
       </section>
 
       <div id="planner-root" class="planner-layout">
         <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
           <h2 id="assistant-heading">Ask the planner</h2>
-          <p>Try: "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch."</p>
+          <p>Try: "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch." Or: "Make the text bigger."</p>
           <p class="assistant-note">Your messages, your plan and the venues' answers go to the AI provider you choose in the settings below. Never share your name or contact details in the chat.</p>
           <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still plan on the page directly.</p>
           <div id="agent-app">
@@ -46,15 +70,20 @@
         </section>
 
         <aside id="plan" class="panel" aria-labelledby="plan-heading">
-          <h2 id="plan-heading">Your plan</h2>
-          <p id="plan-summary" class="plan-summary">Choose a day to start.</p>
+          <h2 id="plan-heading" tabindex="-1">Your plan</h2>
+          <div id="plan-summary" class="plan-summary">Choose a day to start.</div>
           <p id="plan-status" class="plan-status" role="status"></p>
 
           <h3>Itinerary</h3>
           <p id="itinerary-empty" class="note">No stops yet. Ask the planner, or add one below.</p>
-          <ol id="itinerary" class="itinerary"></ol>
+          <ol id="itinerary" class="itinerary" aria-label="Stops and travel, in time order"></ol>
           <ul id="itinerary-warnings" class="warnings" aria-label="Travel time warnings"></ul>
-          <button type="button" id="clear-plan" class="secondary">Clear the itinerary</button>
+          <div id="plan-actions" class="plan-actions" hidden>
+            <button type="button" id="download-plan">Add to calendar</button>
+            <button type="button" id="copy-plan" class="secondary">Copy as text</button>
+            <button type="button" id="print-plan" class="secondary">Print</button>
+            <button type="button" id="clear-plan" class="secondary">Clear the itinerary</button>
+          </div>
 
           <details class="manual">
             <summary>Your visit and needs</summary>
@@ -97,7 +126,7 @@
       <section id="venues" aria-labelledby="venues-heading">
         <h2 id="venues-heading">Venues the planner can ask</h2>
         <p>Each venue publishes its own access guide and its own agent network. You can visit a venue and ask its assistant directly.</p>
-        <ul id="venue-list" class="venue-list"></ul>
+        <ul id="venue-list" class="venue-list" role="list"></ul>
       </section>
 
       <section id="how" aria-labelledby="how-heading">
@@ -110,9 +139,25 @@
         </ol>
         <p>The planner's network: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="access_day_planner.network.json">access_day_planner.network.json</a></p>
       </section>
+
+      <section id="developers" aria-labelledby="developers-heading">
+        <h2 id="developers-heading">Call Access Day from your own agentic site</h2>
+        <p>Any open agentic website can ask the Access Day planner to plan a day for its own visitors, for example a hotel, a tourist office or a disability support group. Your visitor's browser runs the planner's network on your visitor's AI model, and the planner asks the venues in turn.</p>
+        <ol class="how">
+          <li>Add the planner's network address to an agent's <code>tools</code> in your <code>.hocon</code>, and give it a label:
+            <pre tabindex="0"><code>"tools": ["https://anayamanik34-art.github.io/access-day/access_day_planner"]
+"link_labels": {
+  "https://anayamanik34-art.github.io/access-day/access_day_planner": "Access Day planner"
+}</code></pre>
+          </li>
+          <li>Add <code>https://anayamanik34-art.github.io</code> to <code>allowed_peers</code> in your <code>agent-manifest.json</code>, and rebuild your network.</li>
+          <li>Ask in plain words, with the day and the needs, and never a name or contact detail: "Plan a quiet Saturday for a wheelchair user, with lunch."</li>
+        </ol>
+        <p>The planner's action bridge shares two reads with every site: <code>get_directory</code> (venues, their networks and step-free routes) and <code>check_day</code> (checks the times and travel of a proposed day). Each venue's bridge shares its public access facts the same way. Nothing a visitor types is ever stored by Access Day.</p>
+      </section>
     </main>
     <footer class="site-footer">
-      <p>Access Day is open source under the MIT license. Built on the open agentic web specification.</p>
+      <p>Access Day is open source under the MIT license: <a href="https://github.com/anayamanik34-art/access-day">source code on GitHub</a>. Built on the open agentic web specification. Larkhaven and its venues are fictional.</p>
     </footer>
   </body>
 </html>

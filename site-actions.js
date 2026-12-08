@@ -3,6 +3,7 @@
 // "actions.agentTools" become model tools, called website_<name>.
 import { App, Planner } from "./js/planner.js";
 import { DAYS } from "./js/planner-data.js";
+import { DisplayPrefs, DISPLAY_OPTIONS } from "./shared/display-prefs.js";
 
 /**
  * Describes the planner's operations as actions the agents can call. Each wraps a method
@@ -19,6 +20,90 @@ class SiteActions {
     actions.register(SiteActions.addStopAction());
     actions.register(SiteActions.removeStopAction());
     actions.register(SiteActions.clearPlanAction());
+    actions.register(SiteActions.getDirectoryAction());
+    actions.register(SiteActions.checkDayAction());
+    actions.register(SiteActions.setDisplayAction());
+  }
+
+  /**
+   * The public directory: venues, their networks and step-free routes. The page has it so
+   * the planner's instructions fit both the page and other sites, where the action bridge
+   * shares the same read (bridge/bridge-actions.js).
+   */
+  static getDirectoryAction(extra = {}) {
+    return {
+      name: "get_directory",
+      description: "Read the planner's public directory: the Larkhaven venues it can ask (with each venue's page, agent network address and partner tool name), the step-free routes between them with travel minutes, and the access needs it plans around. Changes nothing. The same for every visitor.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+      execute: () => Planner.directory(),
+      ...extra,
+    };
+  }
+
+  /**
+   * Check a proposed day without saving it.
+   */
+  static checkDayAction(extra = {}) {
+    return {
+      name: "check_day",
+      description: "Check a proposed day before you suggest it: each stop's venue and times, overlaps, and whether each gap leaves time for the step-free journey between venues. Changes nothing. Returns the stops in time order, the travel legs with minutes and how, warnings, problems, and fits (true when nothing needs changing).",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["stops"],
+        properties: {
+          stops: {
+            type: "array",
+            minItems: 1,
+            maxItems: 8,
+            description: "The proposed stops.",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["venueId", "start", "end"],
+              properties: {
+                venueId: { type: "string", enum: Planner.venueIds(), description: "The venue id from website_get_directory." },
+                start: { type: "string", minLength: 5, maxLength: 5, description: "Arrival time, 24-hour HH:MM." },
+                end: { type: "string", minLength: 5, maxLength: 5, description: "Leaving time, 24-hour HH:MM." },
+              },
+            },
+          },
+        },
+      },
+      execute: (args) => Planner.checkDay(args),
+      ...extra,
+    };
+  }
+
+  /**
+   * Change how the page looks for the visitor.
+   */
+  static setDisplayAction() {
+    const properties = {};
+    for (const [key, option] of Object.entries(DISPLAY_OPTIONS)) {
+      properties[key] = {
+        type: "string",
+        enum: Object.keys(option.values),
+        description: `${option.label}: ${Object.entries(option.values).map(([value, words]) => `${value} (${words})`).join(", ")}.`,
+      };
+    }
+    return {
+      name: "set_display",
+      description: "Call it only when the visitor asks to change how the page looks or reads, such as bigger text, higher contrast, less motion or wider text spacing. Changes only the settings you give; leave out the rest. Saved in this browser for every Access Day page, and the visitor can change it back with the Display menu. Returns the settings now in use.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: properties,
+      },
+      execute: (args) => DisplayPrefs.set(args),
+    };
   }
 
   static getPlanAction() {
@@ -141,3 +226,4 @@ class SiteActions {
 
 // The runtime calls the module's registerActions export.
 export const registerActions = SiteActions.registerActions;
+export { SiteActions };
