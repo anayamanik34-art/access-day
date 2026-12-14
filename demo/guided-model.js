@@ -348,6 +348,10 @@ export class GuidedModel {
     // Tired, or needs a break: replan the rest of the day.
     if (onPage && (state.itinerary || []).length && GuidedModel.TIRED.test(text)) {
       const replanned = done("website_replan_day");
+      if (!replanned && !GuidedModel.timeIn(text)) {
+        // Without the time, a replan would throw away the part of the day already done.
+        return { text: "Sorry to hear that. What time is it now? Say, for example, **It's 13:00 and I'm tired**, and I'll add a break and lighten the rest of the day from then. You can also use **I'm tired now** under Your plan." };
+      }
       if (!replanned) {
         const energy = /exhausted|worn out|wiped|no energy|very tired|really tired|running low/i.test(text) || state.comfort?.energy !== "full" ? "low" : "some";
         const args = { energy: energy, break_now: /break|rest|sit down|pause/i.test(text) || /tired|exhausted/i.test(text) };
@@ -387,6 +391,10 @@ export class GuidedModel {
     const answers = wanted.map((venue) => ({ venue: venue, text: GuidedModel.partnerText(done(venue.ask_with_tool)) }));
     if (onPage && tools.includes("website_replan_day")) {
       const replanned = done("website_replan_day");
+      if (!replanned && !GuidedModel.timeIn(text)) {
+        // Without the time, a replan would throw away the part of the day already done.
+        return { text: "Sorry to hear that. What time is it now? Say, for example, **It's 13:00 and I'm tired**, and I'll add a break and lighten the rest of the day from then. You can also use **I'm tired now** under Your plan." };
+      }
       if (!replanned) {
         const named = wanted.length < venues.length ? { venues: wanted.map((venue) => venue.id) } : {};
         return { tool: "website_replan_day", args: { lunch: !/no lunch/i.test(text), ...named } };
@@ -468,7 +476,7 @@ export class GuidedModel {
     if (checker) {
       lines.push("", `**Barrier check:** ${GuidedModel.partnerText(checker).replace(/\n/g, " · ")}`);
     }
-    lines.push("", "It's on your plan now, with the evidence for every rating. Say **I'm tired** or **I need a break at 11:30** and I'll replan the rest.");
+    lines.push("", "It's on your plan now, with the evidence for every rating. Say **It's 13:00 and I'm tired** or **I need a break at 11:30** and I'll replan the rest from that time.");
     return lines.join("\n");
   }
 

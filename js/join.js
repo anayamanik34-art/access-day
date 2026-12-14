@@ -74,6 +74,15 @@ export class Studio {
       el("p", { class: result.ok ? "check-ok" : "check-bad", text: result.ok ? `Valid ${doc.spec}. Every evidence pointer resolves to a published fact.` : `${result.errors.length} problem${result.errors.length === 1 ? "" : "s"} to fix before publishing.` }),
       items.length ? el("ul", { class: "issues" }, items) : null);
 
+    if (!result.ok) {
+      // Coverage and ratings assume a valid document, so show nothing stale.
+      const wait = () => el("p", { class: "note", text: "Fix the problems under Checks to see this." });
+      fill($("#coverage"), wait());
+      fill($("#preview"), wait());
+      Studio.files(doc);
+      return;
+    }
+
     const cover = coverage(doc);
     const total = Object.keys(FEATURES).length;
     const percent = Math.round((cover.published.length / total) * 100);

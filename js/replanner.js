@@ -91,7 +91,11 @@ export function planDay(input) {
       if (toMinutes(stop.end) <= now) {
         kept.push({ ...stop, locked: true });
       } else if (toMinutes(stop.start) < now) {
-        kept.push({ ...stop, end: from, locked: true, why: [...(stop.why || []), `Cut short at ${from} when you replanned.`] });
+        // Keep only the breaks already taken; clip one that is under way.
+        const breaks = (stop.breaks || [])
+          .filter((item) => toMinutes(item.start) < now)
+          .map((item) => (toMinutes(item.end) > now ? { ...item, end: from } : item));
+        kept.push({ ...stop, end: from, breaks, locked: true, why: [...(stop.why || []), `Cut short at ${from} when you replanned.`] });
       }
     }
     clock = ceil5(now);
@@ -108,6 +112,10 @@ export function planDay(input) {
   const available = [];
   for (const venue of assessed) {
     if (visited.has(venue.id) || (input.only && !input.only.includes(venue.id))) {
+      continue;
+    }
+    if (venue.meal && input.lunch === false && !(input.only && input.only.includes(venue.id))) {
+      skipped.push({ venueId: venue.id, venueName: venue.name, status: venue.assessment.status, reason: "Left out because you turned the lunch stop off." });
       continue;
     }
     if (venue.assessment.status === "unsuitable") {

@@ -132,8 +132,11 @@ const RULES = {
     if (!entrance.known) {
       return unknownFor("a step-free entrance");
     }
-    if (!entrance.value && !(ramp.known && ramp.value)) {
-      return verdict("unsuitable", "There is no step-free way in.", [entrance]);
+    if (!entrance.value && !ramp.known) {
+      return verdict("unknown", "The entrance has a step, and the venue does not say whether a ramp is available. Ask the venue before you go.", [entrance]);
+    }
+    if (!entrance.value && !ramp.value) {
+      return verdict("unsuitable", "There is no step-free way in.", [entrance, ramp]);
     }
     const limits = [];
     const used = [entrance];
@@ -187,7 +190,10 @@ const RULES = {
       return verdict("suitable", quiet.known && quiet.value ? "Seating throughout, and a quieter place to rest." : "Seating throughout.", used);
     }
     if (quiet.known && quiet.value) {
-      return verdict("conditional", "A quieter place to rest, but little seating elsewhere.", used);
+      return verdict("conditional", seating.known ? "A quieter place to rest, but little seating elsewhere." : "A quieter place to rest. The venue does not say how much seating there is elsewhere.", used);
+    }
+    if (!seating.known || !quiet.known) {
+      return verdict("unknown", "The venue publishes only part of what is needed to judge places to rest. Ask the venue before you go.", used);
     }
     return verdict("unsuitable", "The venue says there is little seating or rest space.", used);
   },
@@ -208,6 +214,9 @@ const RULES = {
       return unknownFor("support for blind or low-vision visitors");
     }
     const offered = found.filter((item) => item.value);
+    if (!offered.length && found.length < 3) {
+      return verdict("unknown", "The venue lists some kinds of non-visual support as not offered, and says nothing about the others. Ask the venue before you go.", found);
+    }
     if (!offered.length) {
       return verdict("unsuitable", "The venue says it offers no large print, audio or tactile support.", found);
     }
@@ -223,10 +232,18 @@ const RULES = {
       return unknownFor("hearing support");
     }
     if ((loop.known && loop.value) || (sign.known && sign.value)) {
-      return verdict("suitable", loop.value ? "Hearing loop, plus written or captioned information." : "Sign language support.", found);
+      const parts = [];
+      if (loop.known && loop.value) parts.push("a hearing loop");
+      if (sign.known && sign.value) parts.push("sign language support");
+      if (written.known && written.value) parts.push("written or captioned information");
+      const text = parts.join(", ").replace(/, ([^,]*)$/, " and $1");
+      return verdict("suitable", `${text.charAt(0).toUpperCase()}${text.slice(1)}.`, found);
     }
     if (written.known && written.value) {
       return verdict("conditional", loop.known && !loop.value ? "No hearing loop, but information is written down." : "Information is written down.", found);
+    }
+    if (found.length < 3) {
+      return verdict("unknown", "The venue lists some hearing support as not offered, and says nothing about the rest. Ask the venue before you go.", found);
     }
     return verdict("unsuitable", "The venue says it has no hearing loop or written alternative.", found);
   },
@@ -252,6 +269,9 @@ const RULES = {
     if (kit.known && kit.value) helps.push("ear defenders or a sensory map");
     if (quietSpace.known && quietSpace.value) helps.push("a quieter place to sit");
     if (quietWindows.length) helps.push(`quieter times (${quietWindows.map((window) => `${window.from}–${window.to}`).join(", ")})`);
+    if (!helps.length && (!kit.known || !quietSpace.known)) {
+      return verdict("unknown", `Loud or flashing areas, and the venue does not say whether anything softens them. Ask the venue before you go.${busyText}`, [...used, ...windowEvidence], { avoid: busyWindows });
+    }
     if (!helps.length) {
       return verdict("unsuitable", `Loud or flashing areas, with nothing published to soften them.${busyText}`, [...used, ...windowEvidence], { avoid: busyWindows });
     }

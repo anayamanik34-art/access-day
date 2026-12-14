@@ -155,3 +155,41 @@ test("the join check passes the venues and fails a broken site", async () => {
   const broken = await joinCheck(new URL("../tools/", import.meta.url).pathname);
   assert.equal(broken.ok, false);
 });
+
+test("a partly published need is Unknown, not Unsuitable", () => {
+  const cafe = structuredClone(docs.kettlewick_cafe);
+  delete cafe.features.captions_or_written;
+  delete cafe.features.sign_language;
+  assert.equal(assessVenue(cafe, { needs: ["deaf_hoh"], day: "tuesday" }).needs.deaf_hoh.status, "unknown", "no hearing loop alone does not prove there is no written alternative");
+  const plan = planDay({ venues: venues.map((venue) => (venue.id === "kettlewick_cafe" ? { ...venue, doc: cafe } : venue)), routes: ROUTES, day: "tuesday", needs: ["deaf_hoh"], energy: "full", lunch: true });
+  assert.ok(!plan.skipped.some((item) => item.venueId === "kettlewick_cafe" && item.status === "unsuitable"));
+
+  const vision = structuredClone(docs.kettlewick_cafe);
+  vision.features.large_print_or_braille.value = false;
+  vision.features.audio_or_read_aloud.value = false;
+  delete vision.features.tactile;
+  assert.equal(assessVenue(vision, { needs: ["low_vision"] }).needs.low_vision.status, "unknown");
+
+  const entrance = structuredClone(docs.kettlewick_cafe);
+  delete entrance.features.ramp_on_request;
+  assert.equal(assessVenue(entrance, { needs: ["wheelchair"] }).needs.wheelchair.status, "unknown", "a step with no word on a ramp is Unknown");
+});
+
+test("turning lunch off leaves out the meal stop", () => {
+  const plan = planDay({ venues, routes: ROUTES, day: "tuesday", needs: ["needs_rest"], energy: "full", lunch: false });
+  assert.ok(!plan.stops.some((stop) => stop.venueId === "kettlewick_cafe"));
+  assert.ok(plan.skipped.some((item) => item.venueId === "kettlewick_cafe" && /lunch/.test(item.reason)));
+});
+
+test("cutting a stop short drops its later rest breaks", () => {
+  const day = planDay({ venues, routes: ROUTES, day: "tuesday", needs: ["needs_rest"], energy: "low", lunch: true });
+  const stop = day.stops.find((item) => (item.breaks || []).length);
+  assert.ok(stop, "a planned stop has a rest break");
+  const cut = minutes(stop.breaks[0].start) - 5;
+  const from = `${String(Math.floor(cut / 60)).padStart(2, "0")}:${String(cut % 60).padStart(2, "0")}`;
+  assert.ok(cut > minutes(stop.start));
+  const after = planDay({ venues, routes: ROUTES, day: "tuesday", needs: ["needs_rest"], energy: "low", lunch: true, from, current: day.stops });
+  const kept = after.stops.find((item) => item.venueId === stop.venueId);
+  assert.equal(kept.end, from);
+  assert.ok((kept.breaks || []).every((item) => minutes(item.start) < cut && minutes(item.end) <= cut), "no break after the visitor has left");
+});
