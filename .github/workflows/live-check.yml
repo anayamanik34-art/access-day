@@ -1,0 +1,53 @@
+# Checks the public site on GitHub Pages after every Pages build: the same end-to-end
+# browser and WCAG 2.2 AA checks as CI, plus the official partner check on each venue
+# network as another site's browser would see it. No AI key is used.
+name: live-check
+
+on:
+  page_build:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/live-check.yml"
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://anayamanik34-art.github.io/access-day/
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the official agentic-web tools
+        run: git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web ../agentic-web
+      - run: npm ci
+      - name: Wait until the live site serves this commit's planner network
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf "${SITE}access_day_planner.network.json" | cmp -s - access_day_planner.network.json; then
+              echo "Live site is up to date."; exit 0
+            fi
+            sleep 15
+          done
+          echo "The live site does not serve this commit's network file yet." && exit 1
+      - name: Response headers browsers need (CORS, content types)
+        run: |
+          for path in "" access_day_planner.network.json agent-manifest.json runtime/index.js venues/kettlewick-cafe/access-facts.json; do
+            echo "== ${SITE}${path}"
+            curl -sI -H "Origin: https://example.org" "${SITE}${path}" | grep -iE "^(HTTP|content-type|access-control-allow-origin)"
+          done
+      - name: Official partner check on each venue network
+        run: |
+          for venue in tidemark-museum/tidemark_museum kettlewick-cafe/kettlewick_cafe fernbrook-gardens/fernbrook_gardens; do
+            node ../agentic-web/skills/agentify-website/scripts/check_partner.mjs "${SITE}venues/${venue}" --origin https://anayamanik34-art.github.io
+          done
+      - name: End-to-end browser check on the live site
+        run: node tests/browser-check.mjs "$SITE"
+      - name: Accessibility check on the live site (WCAG 2.2 AA)
+        run: node tests/a11y-check.mjs "$SITE"
