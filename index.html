@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Access Day plans an accessible day out. Tell it your access needs, and it asks each venue's own access assistant, then builds an itinerary with honest notes on barriers.">
+    <meta name="description" content="Access Day plans an accessible day out. Tell it your access needs, and it asks each venue's own access assistant, rates every venue Suitable, Conditional, Unsuitable or Unknown from the venue's published facts, and replans when you tire.">
     <title>Access Day · Plan an accessible day out in Larkhaven</title>
     <link rel="icon" href="shared/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
@@ -14,79 +14,98 @@
   <body class="planner">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="index.html">Access <span>Day</span></a>
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Access <span>Day</span></a>
       <nav aria-label="Main navigation">
         <a href="#plan">Your plan</a>
         <a href="#assistant">Ask the planner</a>
         <a href="#venues">Venues</a>
         <a href="#how">How it works</a>
-        <a href="#developers">For other sites</a>
+        <a href="join.html">Add your venue</a>
       </nav>
       <div id="display-controls" class="display-controls"></div>
     </header>
     <main id="main">
-      <section class="intro" aria-labelledby="intro-heading">
-        <p class="eyebrow">Larkhaven · open agentic web demo</p>
-        <h1 id="intro-heading">Plan a day out that works for your body, not around it.</h1>
-        <p class="lead">Tell the planner your access needs. It asks each venue's own access assistant, in your browser, and builds a day with the barriers named up front.</p>
-        <ol class="steps" aria-label="How to start">
-          <li>
-            <span class="step-number" aria-hidden="true">1</span>
-            <h2 class="step-title">Connect an AI model</h2>
-            <p>Sign in with Otari or OpenRouter, or paste a key from another provider. The key stays in your browser.</p>
-            <p class="step-buttons">
-              <button type="button" class="secondary small" data-open-settings>Open AI model settings</button>
-              <a class="demo-start" href="?demo=1#assistant">No key? Try the guided demo</a>
-            </p>
-          </li>
-          <li>
-            <span class="step-number" aria-hidden="true">2</span>
-            <h2 class="step-title">Say what you need</h2>
-            <p>Tell the planner the day and your access needs, in your own words. Or fill in the form under <a href="#plan">Your plan</a>.</p>
-          </li>
-          <li>
-            <span class="step-number" aria-hidden="true">3</span>
-            <h2 class="step-title">Get an honest day</h2>
-            <p>Each venue's own assistant answers. You get times, step-free travel and every barrier, ready to print or add to your calendar.</p>
-          </li>
-        </ol>
-        <p class="note">Demo: Larkhaven and its venues are fictional. Your plan stays in this page and is gone when you reload it. Your display choices are saved in this browser.</p>
+      <section class="intro hero" aria-labelledby="intro-heading">
+        <div class="hero-text">
+          <p class="eyebrow">Larkhaven · an open agentic website</p>
+          <h1 id="intro-heading">Plan a day out that works for your body, not around it.</h1>
+          <p class="lead">Tell the planner your access needs. It asks each venue's own access agent, checks every answer against the venue's published facts, and replans the day when your energy or needs change.</p>
+          <p class="hero-actions">
+            <a class="button-link" href="?demo=1#assistant">Try the guided demo</a>
+            <button type="button" class="secondary" data-open-settings>Use your own AI model</button>
+            <a class="hero-plain" href="#plan">Or plan without AI</a>
+          </p>
+          <ul class="trust" aria-label="What makes it different">
+            <li>Runs in your browser</li>
+            <li>Every fact quotes the venue</li>
+            <li>Unknown is never shown as yes</li>
+          </ul>
+        </div>
+        <aside class="hero-card" aria-labelledby="legend-heading">
+          <h2 id="legend-heading">How every venue is rated</h2>
+          <p class="note">For each of your needs, from the venue's own published access facts.</p>
+          <dl id="status-legend" class="status-legend"></dl>
+        </aside>
       </section>
+
+      <ol class="steps" aria-label="How to start">
+        <li>
+          <span class="step-number" aria-hidden="true">1</span>
+          <h2 class="step-title">Say what you need</h2>
+          <p>In your own words in the chat, or tick your needs under <a href="#plan">Your plan</a>.</p>
+        </li>
+        <li>
+          <span class="step-number" aria-hidden="true">2</span>
+          <h2 class="step-title">Agents ask the venues</h2>
+          <p>Each venue's own agent answers from its facts. Watch them work under <a href="#activity-heading">Agents at work</a>.</p>
+        </li>
+        <li>
+          <span class="step-number" aria-hidden="true">3</span>
+          <h2 class="step-title">Get a day that adapts</h2>
+          <p>Rest breaks, quiet times and step-free travel. Tired? One tap replans the rest of the day.</p>
+        </li>
+      </ol>
 
       <div id="planner-root" class="planner-layout">
         <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-          <h2 id="assistant-heading">Ask the planner</h2>
-          <p>Try: "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch." Or: "Make the text bigger."</p>
+          <div class="section-head">
+            <h2 id="assistant-heading" tabindex="-1">Ask the planner</h2>
+            <p id="ai-mode" class="ai-mode" hidden></p>
+          </div>
+          <p>Try: "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch." Then: "I'm getting tired."</p>
           <p class="assistant-note">Your messages, your plan and the venues' answers go to the AI provider you choose in the settings below. Never share your name or contact details in the chat.</p>
           <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still plan on the page directly.</p>
           <div id="agent-app">
             <div data-ns-slot="header"></div>
             <div class="assistant-panels">
               <div data-ns-slot="chat"></div>
-              <div data-ns-slot="agents"></div>
             </div>
+            <section id="activity" class="activity" aria-labelledby="activity-heading">
+              <div class="activity-head">
+                <h3 id="activity-heading">Agents at work</h3>
+                <p id="activity-summary" class="note">The agents are waiting for your first message.</p>
+              </div>
+              <ol id="activity-graph" class="activity-graph" aria-label="The agents in this plan and what each is doing"></ol>
+              <details id="activity-log-box" class="activity-log-box">
+                <summary>Step-by-step log <span id="activity-count" class="count">(0 steps)</span></summary>
+                <ol id="activity-log" class="activity-log"></ol>
+              </details>
+              <p id="activity-live" class="visually-hidden" aria-live="polite"></p>
+              <details class="runtime-view">
+                <summary>The runtime's own network view</summary>
+                <div data-ns-slot="agents"></div>
+              </details>
+            </section>
             <div data-ns-slot="settings"></div>
           </div>
         </section>
 
-        <aside id="plan" class="panel" aria-labelledby="plan-heading">
+        <aside id="plan" class="panel plan-panel" aria-labelledby="plan-heading">
           <h2 id="plan-heading" tabindex="-1">Your plan</h2>
           <div id="plan-summary" class="plan-summary">Choose a day to start.</div>
-          <p id="plan-status" class="plan-status" role="status"></p>
 
-          <h3>Itinerary</h3>
-          <p id="itinerary-empty" class="note">No stops yet. Ask the planner, or add one below.</p>
-          <ol id="itinerary" class="itinerary" aria-label="Stops and travel, in time order"></ol>
-          <ul id="itinerary-warnings" class="warnings" aria-label="Travel time warnings"></ul>
-          <div id="plan-actions" class="plan-actions" hidden>
-            <button type="button" id="download-plan">Add to calendar</button>
-            <button type="button" id="copy-plan" class="secondary">Copy as text</button>
-            <button type="button" id="print-plan" class="secondary">Print</button>
-            <button type="button" id="clear-plan" class="secondary">Clear the itinerary</button>
-          </div>
-
-          <details class="manual">
-            <summary>Your visit and needs</summary>
+          <details class="manual" id="visit-details">
+            <summary>Your day and needs</summary>
             <form id="visit-form">
               <label for="visit-day">Day of the visit</label>
               <select id="visit-day">
@@ -101,6 +120,48 @@
               <button type="submit">Save my visit</button>
             </form>
           </details>
+
+          <section class="comfort" aria-labelledby="comfort-heading">
+            <h3 id="comfort-heading">How is your energy today?</h3>
+            <fieldset class="segmented">
+              <legend class="visually-hidden">Energy</legend>
+              <div id="energy-options" class="segmented-options"></div>
+            </fieldset>
+            <label class="check"><input type="checkbox" id="comfort-lunch" checked> Plan a seated lunch stop</label>
+            <button type="button" id="plan-day">Plan my day</button>
+            <p class="note">Plans from each venue's published access facts, with no AI needed.</p>
+            <details class="during" id="during-day">
+              <summary>On the day: tired or need a break?</summary>
+              <div class="during-body">
+                <label for="now-time">Time now</label>
+                <input id="now-time" type="time" value="11:00">
+                <div class="during-actions">
+                  <button type="button" id="break-now" class="secondary">I need a break now</button>
+                  <button type="button" id="tired-now" class="secondary">I'm tired: lighten the rest</button>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <p id="plan-status" class="plan-status" role="status"></p>
+
+          <section id="replan-changes" class="changes" aria-labelledby="changes-heading" hidden>
+            <h3 id="changes-heading">What changed, and why</h3>
+            <ul id="changes-list"></ul>
+            <ul id="skipped-list" class="skipped" aria-label="Venues left out"></ul>
+            <button type="button" id="undo-replan" class="secondary small">Undo</button>
+          </section>
+
+          <h3>Itinerary</h3>
+          <p id="itinerary-empty" class="note">No stops yet. Press Plan my day, ask the planner, or add one below.</p>
+          <ol id="itinerary" class="itinerary" aria-label="Stops, rest breaks and travel, in time order"></ol>
+          <ul id="itinerary-warnings" class="warnings" aria-label="Travel time warnings"></ul>
+          <div id="plan-actions" class="plan-actions" hidden>
+            <button type="button" id="download-plan">Add to calendar</button>
+            <button type="button" id="copy-plan" class="secondary">Copy as text</button>
+            <button type="button" id="print-plan" class="secondary">Print</button>
+            <button type="button" id="clear-plan" class="secondary">Clear the itinerary</button>
+          </div>
 
           <details class="manual">
             <summary>Add a stop yourself</summary>
@@ -124,36 +185,50 @@
       </div>
 
       <section id="venues" aria-labelledby="venues-heading">
-        <h2 id="venues-heading">Venues the planner can ask</h2>
-        <p>Each venue publishes its own access guide and its own agent network. You can visit a venue and ask its assistant directly.</p>
+        <h2 id="venues-heading">How each venue fits you</h2>
+        <p>Each venue publishes its own access facts and its own agent network. The table rates each venue for each of your needs, from those published facts alone. Open a cell to read the venue's own words.</p>
+        <div id="matrix" class="matrix-wrap"></div>
         <ul id="venue-list" class="venue-list" role="list"></ul>
       </section>
 
       <section id="how" aria-labelledby="how-heading">
         <h2 id="how-heading">How it works</h2>
-        <ol class="how">
-          <li>Each venue site publishes an <code>agent-manifest.json</code> and an agent network that answers access questions from the venue's own published facts.</li>
-          <li>This planner publishes its own network, which names each venue's network as a partner.</li>
-          <li>When you ask, your browser loads each venue's network and runs it on your AI provider. No Access Day server is involved, and your key is never sent to a venue.</li>
-          <li>The planner combines the answers into a day, using step-free travel times between venues, and adds stops to your plan when you agree.</li>
-        </ol>
+        <div class="how-grid">
+          <div class="how-card">
+            <h3>Four open agent networks</h3>
+            <p>The planner and each venue publish an <code>agent-manifest.json</code> and a spec-conforming network. Your browser runs them all on your AI provider. No Access Day server is involved, and your key is never sent to a venue.</p>
+          </div>
+          <div class="how-card">
+            <h3>Two sources, checked against each other</h3>
+            <p>Each venue's agent answers in words. Each venue's <a href="tools/access-facts/">Open Access Facts</a> file gives the same facts in a form a program can check. The barrier checker agent flags any answer that disagrees with the published facts.</p>
+          </div>
+          <div class="how-card">
+            <h3>Never a guess</h3>
+            <p>Every Suitable, Conditional or Unsuitable rating quotes the venue's published sentence. When a venue publishes nothing, the rating is Unknown, and the planner says to ask first.</p>
+          </div>
+          <div class="how-card">
+            <h3>A day that adapts</h3>
+            <p>The replanner uses opening hours, published quiet and busy times, step-free routes and rest spots. Change your energy or needs and it explains every change. You can undo it.</p>
+          </div>
+        </div>
         <p>The planner's network: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="access_day_planner.network.json">access_day_planner.network.json</a></p>
       </section>
 
       <section id="developers" aria-labelledby="developers-heading">
-        <h2 id="developers-heading">Call Access Day from your own agentic site</h2>
-        <p>Any open agentic website can ask the Access Day planner to plan a day for its own visitors, for example a hotel, a tourist office or a disability support group. Your visitor's browser runs the planner's network on your visitor's AI model, and the planner asks the venues in turn.</p>
-        <ol class="how">
-          <li>Add the planner's network address to an agent's <code>tools</code> in your <code>.hocon</code>, and give it a label:
-            <pre tabindex="0"><code>"tools": ["https://anayamanik34-art.github.io/access-day/access_day_planner"]
-"link_labels": {
-  "https://anayamanik34-art.github.io/access-day/access_day_planner": "Access Day planner"
-}</code></pre>
-          </li>
-          <li>Add <code>https://anayamanik34-art.github.io</code> to <code>allowed_peers</code> in your <code>agent-manifest.json</code>, and rebuild your network.</li>
-          <li>Ask in plain words, with the day and the needs, and never a name or contact detail: "Plan a quiet Saturday for a wheelchair user, with lunch."</li>
-        </ol>
-        <p>The planner's action bridge shares two reads with every site: <code>get_directory</code> (venues, their networks and step-free routes) and <code>check_day</code> (checks the times and travel of a proposed day). Each venue's bridge shares its public access facts the same way. Nothing a visitor types is ever stored by Access Day.</p>
+        <h2 id="developers-heading">For other sites and venues</h2>
+        <div class="how-grid">
+          <div class="how-card">
+            <h3>Call Access Day from your site</h3>
+            <p>A hotel, tourist office or support group can plan days for its own visitors. Add the planner's network address to an agent's <code>tools</code>:</p>
+            <pre tabindex="0"><code>"tools": ["https://anayamanik34-art.github.io/access-day/access_day_planner"]</code></pre>
+            <p>Its bridge shares three public reads with every site: <code>get_directory</code>, <code>check_day</code> and <code>assess_venues</code>. Nothing a visitor types is stored by Access Day.</p>
+          </div>
+          <div class="how-card">
+            <h3>Bring your venue onto the network</h3>
+            <p>Write your Open Access Facts in the browser, see how disabled visitors will see your venue, and get the files to publish your own access agent.</p>
+            <p><a class="button-link" href="join.html">Open the venue onboarding studio</a></p>
+          </div>
+        </div>
       </section>
     </main>
     <footer class="site-footer">

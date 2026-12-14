@@ -10,8 +10,11 @@ Open Access Facts is a tiny, open format for a venue to publish what it knows, w
 
 | File | What it is |
 | --- | --- |
-| `access-facts.schema.json` | The JSON Schema (draft 2020-12), version 0.1 |
-| `validate.mjs` | A zero-dependency validator for Node and the browser, plus a command line |
+| `access-facts.schema.json` | The JSON Schema (draft 2020-12), version 0.2 (0.1 documents stay valid) |
+| `validate.mjs` | A zero-dependency validator for Node and the browser, plus a command line. It also follows every evidence pointer |
+| `features.mjs` | The 0.2 feature vocabulary and the evidence-pointer resolver |
+| `assess.mjs` | The assessor: rates a venue Suitable, Conditional, Unsuitable or Unknown for each access need, quoting the venue's own words |
+| `join-check.mjs` | Checks a live venue site (or a folder) is ready to join an access network: facts, evidence, manifest, network and CORS |
 | `site-action.mjs` | A drop-in site action, `get_access_facts`, for any agentic website's runtime |
 | `examples/access-facts.example.json` | A small, complete example |
 | `examples/access_assistant.hocon` | A starter access agent network that answers only from the facts |
@@ -42,6 +45,34 @@ Design choices:
 - **`last_checked` is required.** Agents say how old the facts are. The validator warns after a year.
 - **`agent_network`** links to the venue's own agent network (spec section 3.2), so a caller can ask follow-up questions.
 
+## Version 0.2: evidence you can check
+
+A planner needs more than sentences to rate a venue for a need, but it must never guess.
+Version 0.2 adds two optional parts, and every entry points at the published sentence
+that proves it:
+
+```json
+"features": {
+  "step_free_entrance": { "value": true, "evidence": ["entrance.0"] },
+  "changing_place_hoist": { "value": false, "evidence": ["toilets.0"] }
+},
+"time_windows": [
+  { "kind": "quiet", "days": ["tuesday"], "from": "10:00", "to": "12:00", "evidence": ["venue.quiet_times"] }
+]
+```
+
+- **Evidence pointers** name a fact: `topic.index`, `known_barriers.index`, `venue.quiet_times` or `venue.opening_hours`. The validator refuses a pointer that does not resolve, so a feature can never drift away from the words a visitor reads.
+- **Missing means unknown.** The assessor rates a need Unknown when the feature that settles it is not published. It never fills the gap.
+- **Four statuses:** Suitable (the facts show the need is met), Conditional (met with a limit or a step to take, named in the reason), Unsuitable (not met, or closed that day) and Unknown (ask before you go).
+
+```js
+import { assessVenue } from "./assess.mjs";
+const rating = assessVenue(doc, { needs: ["wheelchair", "sensory"], day: "tuesday" });
+// rating.needs.sensory → { status: "conditional", reason: "...", evidence: [{ pointer, title, text }] }
+```
+
+Write and check a file in the browser with the [venue onboarding studio](../../join.html).
+
 ## Publish it on your site
 
 1. Write `access-facts.json` and put it next to your `agent-manifest.json`.
@@ -55,8 +86,9 @@ Design choices:
    }
    ```
 
-   Then list `"get_access_facts"` in `agent-manifest.json` under `actions.agentTools`.
+   Then list `"get_access_facts"` in `agent-manifest.json` under `actions.agentTools`, and `"website_get_access_facts"` in the `tools` of each agent that reads it (the official build now requires this).
 4. Start from `examples/access_assistant.hocon` and build it with the official `agentify-website` skill.
+5. Check the published site: `node join-check.mjs https://your-venue.example/`
 
 The action is read-only and fails closed: if the file does not validate, the agent gets a refusal, never unchecked facts.
 
@@ -66,7 +98,7 @@ The three Access Day venue sites publish their facts in this format (`venues/*/a
 
 ## Status
 
-Version 0.1, a proposal. Topic names follow common venue-access guides. Suggestions and pull requests are welcome.
+Version 0.2, a proposal. Topic names follow common venue-access guides. Suggestions and pull requests are welcome.
 
 ## License
 

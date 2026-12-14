@@ -2,52 +2,107 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://anayamanik34-art.github.io/access-day/tools/access-facts/access-facts.schema.json",
   "title": "Open Access Facts",
-  "description": "A venue's published access facts, in one shape that people, pages and agents can all read. Version 0.1. Publish it as access-facts.json next to the venue's agent-manifest.json.",
+  "description": "A venue's published access facts, in one shape that people, pages and agents can all read. Version 0.2 (0.1 documents stay valid). Version 0.2 adds machine-readable features and time windows, each tied by evidence pointers to the published sentence that proves it. Publish it as access-facts.json next to the venue's agent-manifest.json.",
   "type": "object",
-  "required": ["spec", "venue", "last_checked", "topics", "known_barriers"],
+  "required": [
+    "spec",
+    "venue",
+    "last_checked",
+    "topics",
+    "known_barriers"
+  ],
   "additionalProperties": false,
   "properties": {
-    "$schema": { "type": "string" },
-    "spec": { "const": "open-access-facts/0.1" },
+    "$schema": {
+      "type": "string"
+    },
+    "spec": {
+      "enum": [
+        "open-access-facts/0.1",
+        "open-access-facts/0.2"
+      ]
+    },
     "venue": {
       "type": "object",
-      "required": ["id", "name", "opening_hours"],
+      "required": [
+        "id",
+        "name",
+        "opening_hours"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
-        "name": { "type": "string", "minLength": 1 },
-        "kind": { "type": "string" },
-        "address": { "type": "string" },
-        "phone": { "type": "string" },
-        "email": { "type": "string" },
-        "page": { "type": "string" },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "page": {
+          "type": "string"
+        },
         "agent_network": {
           "description": "The venue's agent-network URL (spec 3.2), so an agent can ask follow-up questions.",
           "type": "string"
         },
         "opening_hours": {
           "type": "object",
-          "required": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+          "required": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
           "additionalProperties": false,
           "patternProperties": {
             "^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)$": {
               "oneOf": [
-                { "type": "null" },
+                {
+                  "type": "null"
+                },
                 {
                   "type": "object",
-                  "required": ["open", "close"],
+                  "required": [
+                    "open",
+                    "close"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "open": { "$ref": "#/$defs/time" },
-                    "close": { "$ref": "#/$defs/time" }
+                    "open": {
+                      "$ref": "#/$defs/time"
+                    },
+                    "close": {
+                      "$ref": "#/$defs/time"
+                    }
                   }
                 }
               ]
             }
           }
         },
-        "quiet_times": { "type": "string" },
-        "typical_visit_minutes": { "type": "integer", "minimum": 1 }
+        "quiet_times": {
+          "type": "string"
+        },
+        "typical_visit_minutes": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "last_checked": {
@@ -58,41 +113,460 @@
     "topics": {
       "description": "Plain-language facts by topic. Every topic is required, so a missing fact is visible as an empty list rather than silently absent.",
       "type": "object",
-      "required": ["arrival", "entrance", "getting_around", "toilets", "seating_and_rest", "sensory", "hearing", "sight", "assistance"],
-      "additionalProperties": { "$ref": "#/$defs/topic" },
+      "required": [
+        "arrival",
+        "entrance",
+        "getting_around",
+        "toilets",
+        "seating_and_rest",
+        "sensory",
+        "hearing",
+        "sight",
+        "assistance"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/topic"
+      },
       "properties": {
-        "arrival": { "$ref": "#/$defs/topic" },
-        "entrance": { "$ref": "#/$defs/topic" },
-        "getting_around": { "$ref": "#/$defs/topic" },
-        "toilets": { "$ref": "#/$defs/topic" },
-        "seating_and_rest": { "$ref": "#/$defs/topic" },
-        "sensory": { "$ref": "#/$defs/topic" },
-        "hearing": { "$ref": "#/$defs/topic" },
-        "sight": { "$ref": "#/$defs/topic" },
-        "assistance": { "$ref": "#/$defs/topic" }
+        "arrival": {
+          "$ref": "#/$defs/topic"
+        },
+        "entrance": {
+          "$ref": "#/$defs/topic"
+        },
+        "getting_around": {
+          "$ref": "#/$defs/topic"
+        },
+        "toilets": {
+          "$ref": "#/$defs/topic"
+        },
+        "seating_and_rest": {
+          "$ref": "#/$defs/topic"
+        },
+        "sensory": {
+          "$ref": "#/$defs/topic"
+        },
+        "hearing": {
+          "$ref": "#/$defs/topic"
+        },
+        "sight": {
+          "$ref": "#/$defs/topic"
+        },
+        "assistance": {
+          "$ref": "#/$defs/topic"
+        }
       }
     },
     "known_barriers": {
       "description": "Barriers the venue states up front. An empty list means the venue says it has none, not that nobody checked.",
       "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     },
     "cannot_do_here": {
       "description": "Things a visitor might expect but this venue or its agent cannot do, such as booking online.",
       "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "features": {
+      "type": "object",
+      "description": "Machine-readable features. A feature left out is unknown: readers must never assume it.",
+      "additionalProperties": false,
+      "properties": {
+        "step_free_entrance": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "ramp_on_request": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "step_free_throughout": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "accessible_toilet": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "changing_place_hoist": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "mobility_aid_loan": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "seating_throughout": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "quiet_space": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "loud_or_flashing": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "sensory_kit": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "hearing_loop": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "captions_or_written": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "sign_language": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "large_print_or_braille": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "audio_or_read_aloud": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "tactile": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "assistance_dogs_welcome": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "assistance_dog_restrictions": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "allergen_info": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        }
+      }
+    },
+    "time_windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "days",
+          "from",
+          "to",
+          "evidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "quiet",
+              "busy"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            }
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "evidence": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      }
     }
   },
   "$defs": {
-    "time": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+    "time": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
     "topic": {
       "type": "object",
-      "required": ["title", "facts"],
+      "required": [
+        "title",
+        "facts"
+      ],
       "additionalProperties": false,
       "properties": {
-        "title": { "type": "string", "minLength": 1 },
-        "facts": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^([a-z_]+\\.\\d+|known_barriers\\.\\d+|venue\\.(quiet_times|opening_hours))$"
+      },
+      "description": "Pointers to the published facts that prove this, such as \"entrance.0\" (topics.entrance.facts[0]). Each must resolve."
     }
   }
 }

@@ -88,6 +88,8 @@ const NEED_NAMES = {
  * The rule-based stand-in model.
  */
 export class GuidedModel {
+  static TIRED = /\b(tired|exhausted|worn out|wiped|fatigue|need (a )?(break|rest)|sit down|running low|low energy|sore)\b/i;
+
   /**
    * Choose the next step for one chat completion request.
    *
@@ -268,8 +270,22 @@ export class GuidedModel {
     if (!check && stops.length) {
       return { tool: "website_check_day", args: { stops: stops } };
     }
+    const day = turn.text.match(/^Day: (\w+)/m)?.[1];
+    const needIds = (turn.text.match(/^NeedIds: (.*)$/m)?.[1] || "").split(",").map((item) => item.trim()).filter(Boolean);
+    const assess = turn.results.find((result) => result.name === "website_assess_venues");
+    if (!assess && day) {
+      return { tool: "website_assess_venues", args: { day: day, needs: needIds } };
+    }
     const result = check?.data || {};
     const lines = [];
+    const statusOf = new Map((assess?.data?.venues || []).map((venue) => [venue.venueId, venue]));
+    for (const stop of stops) {
+      const venue = statusOf.get(stop.venueId);
+      if (venue) {
+        const perNeed = Object.entries(venue.needs || {}).map(([need, verdict]) => `${NEED_NAMES[need] || need} ${verdict.label}`).join(", ");
+        lines.push(`${venue.name}, ${stop.start}-${stop.end}: published status ${venue.label}${perNeed ? ` (${perNeed})` : ""}.`);
+      }
+    }
     for (const block of turn.text.split(/\n(?=VENUE )/).slice(1)) {
       const name = block.match(/^VENUE ([^\n]+)/)?.[1] || "Venue";
       const unmet = (block.match(/publishes nothing on this/g) || []).length;
@@ -283,7 +299,11 @@ export class GuidedModel {
     for (const warning of result.warnings || []) {
       lines.push(`Travel: ${warning}`);
     }
-    lines.push(result.fits ? "fits: yes" : "fits: no, change the times above");
+    const unsuitable = [...statusOf.values()].filter((venue) => venue.status === "unsuitable" && stops.some((stop) => stop.venueId === venue.venueId));
+    for (const venue of unsuitable) {
+      lines.push(`Problem: ${venue.name} is Unsuitable from its published facts.`);
+    }
+    lines.push(result.fits && !unsuitable.length ? "fits: yes" : "fits: no, change the stops above");
     return { text: lines.join("\n") };
   }
 
@@ -325,6 +345,19 @@ export class GuidedModel {
       return GuidedModel.addProposed(turn, messages, state);
     }
 
+    // Tired, or needs a break: replan the rest of the day.
+    if (onPage && (state.itinerary || []).length && GuidedModel.TIRED.test(text)) {
+      const replanned = done("website_replan_day");
+      if (!replanned) {
+        const energy = /exhausted|worn out|wiped|no energy|very tired|really tired|running low/i.test(text) || state.comfort?.energy !== "full" ? "low" : "some";
+        const args = { energy: energy, break_now: /break|rest|sit down|pause/i.test(text) || /tired|exhausted/i.test(text) };
+        const at = GuidedModel.timeIn(text);
+        if (at) args.from = at;
+        return { tool: "website_replan_day", args: args };
+      }
+      return { text: GuidedModel.replanReply(replanned.data, "I've lightened the rest of your day.") };
+    }
+
     // Plan a day.
     const day = GuidedModel.dayIn(text, now) || state.visit?.day || null;
     const needs = [...new Set([...GuidedModel.needsIn(text), ...(state.visit?.needs || [])])];
@@ -335,6 +368,14 @@ export class GuidedModel {
     if (onPage && visitChanged && !done("website_set_visit")) {
       return { tool: "website_set_visit", args: { day: day, needs: needs } };
     }
+    // Needs changed with a day already planned: the page replanned it.
+    const saved = done("website_set_visit");
+    if (onPage && saved?.data?.replanned && !/\bplan\b/i.test(text)) {
+      return { text: GuidedModel.replanReply(saved.data.replanned, `Your needs are saved: ${needs.map((need) => NEED_NAMES[need]).join(", ")}. I replanned the day around them.`) };
+    }
+    if (!done("website_assess_venues") && tools.includes("website_assess_venues")) {
+      return { tool: "website_assess_venues", args: { day: day, needs: needs } };
+    }
     const venues = state.venues || [];
     const wanted = GuidedModel.wantedVenues(text, venues);
     for (const venue of wanted) {
@@ -344,6 +385,24 @@ export class GuidedModel {
       }
     }
     const answers = wanted.map((venue) => ({ venue: venue, text: GuidedModel.partnerText(done(venue.ask_with_tool)) }));
+    if (onPage && tools.includes("website_replan_day")) {
+      const replanned = done("website_replan_day");
+      if (!replanned) {
+        const named = wanted.length < venues.length ? { venues: wanted.map((venue) => venue.id) } : {};
+        return { tool: "website_replan_day", args: { lunch: !/no lunch/i.test(text), ...named } };
+      }
+      const planned = replanned.data?.itinerary || [];
+      if (!done("barrier_checker") && planned.length && tools.includes("barrier_checker")) {
+        return { tool: "barrier_checker", args: { request: [
+          `Day: ${day}`,
+          `NeedIds: ${needs.join(",")}`,
+          `Needs: ${needs.map((need) => NEED_NAMES[need]).join(", ") || "none given"}`,
+          ...planned.map((stop) => `STOP ${stop.venueId} ${stop.start}-${stop.end}`),
+          ...answers.map((answer) => `VENUE ${answer.venue.name}\n${answer.text}`),
+        ].join("\n") } };
+      }
+      return { text: GuidedModel.dayReply(day, needs, replanned.data, done("website_assess_venues")?.data, answers, done("barrier_checker")) };
+    }
     const stops = GuidedModel.schedule(answers, day, state.step_free_routes || []);
     if (!done("barrier_checker") && stops.length && tools.includes("barrier_checker")) {
       const request = [
@@ -354,6 +413,63 @@ export class GuidedModel {
       return { tool: "barrier_checker", args: { request: request } };
     }
     return { text: GuidedModel.proposal(day, needs, answers, stops, done("barrier_checker"), onPage, state) };
+  }
+
+  /**
+   * A time of day in the visitor's words, such as "it's 11:30" or "at 2pm".
+   */
+  static timeIn(text) {
+    const match = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i.exec(text.replace(/\b\d+\s*(minutes?|mins?|hours?)\b/gi, ""));
+    if (!match || (!match[2] && !match[3])) return null;
+    let hours = Number(match[1]);
+    if (/pm/i.test(match[3] || "") && hours < 12) hours += 12;
+    if (hours > 23) return null;
+    return `${String(hours).padStart(2, "0")}:${match[2] || "00"}`;
+  }
+
+  /**
+   * What a replan changed, for the visitor.
+   */
+  static replanReply(result, opening) {
+    const lines = [opening, ""];
+    for (const change of result?.changes || []) lines.push(`- ${typeof change === "string" ? change : change.text}`);
+    const said = (result?.changes || []).map((change) => (typeof change === "string" ? change : change.text)).join(" ");
+    for (const item of result?.skipped || []) {
+      if (!said.includes(item.venueName)) lines.push(`- Left out ${item.venueName}: ${item.reason}`);
+    }
+    if (!(result?.changes || []).length) lines.push("- Nothing needed to change: the day already fits.");
+    lines.push("", "Every rest break is at a place the venue publishes. See **What changed, and why** under Your plan, where you can also undo it.");
+    return lines.join("\n");
+  }
+
+  /**
+   * The planned day, with each venue's published status, barriers and rest breaks.
+   */
+  static dayReply(day, needs, result, assessed, answers, checker) {
+    const statusOf = new Map((assessed?.venues || []).map((venue) => [venue.venueId, venue]));
+    const lines = [`**${GuidedModel.dayName(day)} in Larkhaven**, planned around: ${needs.map((need) => NEED_NAMES[need]).join(", ") || "no needs given yet"}. Energy: ${result?.energy || "full"}.`, ""];
+    const stops = result?.itinerary || [];
+    if (!stops.length) {
+      lines.push("No venue fits this day for these needs. Try another day.");
+    } else {
+      lines.push("| Time | Venue | Status | Barriers and rest |", "| --- | --- | --- | --- |");
+      for (const stop of stops) {
+        const venue = statusOf.get(stop.venueId);
+        const answer = answers.find((item) => item.venue.id === stop.venueId)?.text || "";
+        const barriers = (answer.match(/^Barrier: (.*)/gm) || []).map((line) => line.replace(/^Barrier: /, ""));
+        const rests = (stop.breaks || []).map((rest) => `Rest ${rest.start}–${rest.end}`);
+        const page = (assessed?.venues || []).length ? "" : "";
+        lines.push(`| ${stop.start}–${stop.end} | ${stop.venueName}${page} | ${venue ? venue.label : "Unknown"} | ${[...barriers, ...rests].join(" · ").replace(/\|/g, "/") || "None listed"} |`);
+      }
+    }
+    for (const item of result?.skipped || []) {
+      lines.push("", `Left out **${item.venueName}**: ${item.reason}`);
+    }
+    if (checker) {
+      lines.push("", `**Barrier check:** ${GuidedModel.partnerText(checker).replace(/\n/g, " · ")}`);
+    }
+    lines.push("", "It's on your plan now, with the evidence for every rating. Say **I'm tired** or **I need a break at 11:30** and I'll replan the rest.");
+    return lines.join("\n");
   }
 
   static displayChange(text) {

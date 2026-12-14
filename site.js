@@ -44,14 +44,15 @@ export class AssistantMount {
       AssistantMount.demo = DemoMode.active();
       AssistantMount.engine = booted.engine;
       AssistantMount.labelChat();
+      AssistantMount.watchAgents(booted.trace);
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       // Without a key the chat cannot answer yet. This is the same test as the
       // runtime's "API key required" badge in runtime/ui.js.
-      const needsKey = !booted.engine.mockLLM
-        && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+      const needsKey = AssistantMount.needsKey(booted.engine);
+      AssistantMount.showMode(needsKey ? "none" : AssistantMount.demo ? "demo" : "live", booted.engine.model);
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below, or try the guided demo with no key."
         : AssistantMount.demo ? "Assistant connected to this page, in the guided demo." : "Assistant connected to this page.";
@@ -71,6 +72,68 @@ export class AssistantMount {
       status.textContent = "The assistant could not load. You can still use the page directly.";
       console.error("Assistant startup failed", error);
       return null;
+    }
+  }
+
+  /**
+   * Tell whether the chat needs the visitor's key before it can answer. This is the same
+   * test as the runtime's "API key required" badge in runtime/ui.js.
+   *
+   * :param engine: The runtime's engine.
+   * :return: True when the site uses a real model, does not pay for it, and has no key.
+   */
+  static needsKey(engine) {
+    return !engine.mockLLM
+      && !engine.publisherFundedLLM
+      && (!engine.byokKey || engine.byokKey === "demo");
+  }
+
+  /**
+   * Show the live "Agents at work" view, fed by the runtime's own trace.
+   */
+  static async watchAgents(trace) {
+    if (!trace || !document.querySelector("#activity-graph")) {
+      return;
+    }
+    const [{ AgentActivity }, { VENUES }] = await Promise.all([import("./js/agent-activity.js"), import("./js/planner-data.js")]);
+    const venueTools = Object.fromEntries(VENUES.map((venue) => [venue.assistant, venue.id]));
+    AssistantMount.activity = new AgentActivity(trace, { venueTools });
+    // The badge says which model really answered, from each finished model call.
+    trace.addEventListener("event", (event) => {
+      const detail = event.detail;
+      if (detail.kind === "model_call" && detail.phase === "end" && detail.status === "ok" && !AssistantMount.demo) {
+        AssistantMount.showMode("live", detail.model);
+      }
+    });
+  }
+
+  /**
+   * Say plainly which model answers: a live AI model, the rule-based guided demo, or none
+   * yet. In the demo, also correct the runtime's own badge, which would otherwise call the
+   * stand-in a "real LLM".
+   *
+   * :param mode: "live", "demo" or "none".
+   * :param model: The model name, for "live".
+   */
+  static showMode(mode, model) {
+    const badge = document.querySelector("#ai-mode");
+    if (badge) {
+      badge.hidden = false;
+      badge.className = `ai-mode ai-mode-${mode}`;
+      badge.textContent = mode === "live" ? `Live AI: ${model || "your model"}` : mode === "demo" ? "Guided demo: rule-based, no AI" : "No AI model connected";
+    }
+    if (mode === "demo" && !AssistantMount.badgeWatch) {
+      const fix = () => {
+        const runtimeBadge = document.querySelector("#agent-app .ns-llmbadge");
+        const words = "Guided demo (rule-based, no AI)";
+        if (runtimeBadge && /real LLM|access-day-guided-demo/.test(runtimeBadge.textContent) && runtimeBadge.textContent !== words) {
+          runtimeBadge.textContent = words;
+          runtimeBadge.title = "A rule-based stand-in answers in place of an AI model. The agent networks, venue calls, tools and facts are real.";
+        }
+      };
+      AssistantMount.badgeWatch = new MutationObserver(fix);
+      AssistantMount.badgeWatch.observe(document.querySelector("#agent-app"), { subtree: true, childList: true, characterData: true });
+      fix();
     }
   }
 

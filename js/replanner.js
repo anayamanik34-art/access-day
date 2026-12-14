@@ -352,11 +352,12 @@ export function describeChanges(before, after, skipped = []) {
       changes.push({ kind: "added", text: `Added ${stop.venueName}, ${stop.start}–${stop.end}.` });
       continue;
     }
-    if (old.start !== stop.start || old.end !== stop.end) {
+    const newBreaks = (stop.breaks || []).filter((item) => !(old.breaks || []).some((oldBreak) => oldBreak.start === item.start));
+    const onlyLongerForBreak = old.start === stop.start && stop.end > old.end && newBreaks.length;
+    if ((old.start !== stop.start || old.end !== stop.end) && !onlyLongerForBreak) {
       const shorter = (toMinutes(stop.end) - toMinutes(stop.start)) < (toMinutes(old.end) - toMinutes(old.start));
       changes.push({ kind: shorter ? "shortened" : "moved", text: `${shorter ? "Shortened" : "Moved"} ${stop.venueName}: ${old.start}–${old.end} → ${stop.start}–${stop.end}.` });
     }
-    const newBreaks = (stop.breaks || []).filter((item) => !(old.breaks || []).some((oldBreak) => oldBreak.start === item.start));
     for (const item of newBreaks) {
       changes.push({ kind: "break", text: `Rest break at ${stop.venueName}, ${item.start}–${item.end}.` });
     }
