@@ -81,7 +81,9 @@
       "clear_plan",
       "get_directory",
       "check_day",
-      "set_display"
+      "set_display",
+      "assess_venues",
+      "replan_day"
     ]
   }
 }

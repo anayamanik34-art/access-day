@@ -84,7 +84,7 @@ function scriptedReply(body, log) {
   return { text: "No script for this agent." };
 }
 
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome" });
 const context = await browser.newContext();
 const errors = [];
 const modelLog = [];

@@ -97,7 +97,7 @@ You are the access assistant on the {site_name} website. You help disabled visit
 {access_rules}
 {cruse_rules}
 """,
-            "tools": []
+            "tools": ["website_get_venue_access", "website_show_access_topic"]
         }
     ]
 }

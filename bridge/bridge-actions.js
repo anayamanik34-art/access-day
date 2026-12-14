@@ -7,8 +7,8 @@ import { SiteActions } from "../site-actions.js";
 
 /**
  * Every site on the web may use these reads: the directory is exactly what the public
- * page shows, and check_day only runs the planner's own timing rules on the stops the
- * caller sends.
+ * page shows, check_day only runs the planner's own timing rules on the stops the
+ * caller sends, and assess_venues reads only the venues' published access facts.
  */
 const EVERY_SITE = ["*"];
 
@@ -21,4 +21,5 @@ export function registerActions(actions) {
   const shared = { availability: "bridge", callerOrigins: EVERY_SITE };
   actions.register(SiteActions.getDirectoryAction(shared));
   actions.register(SiteActions.checkDayAction(shared));
+  actions.register(SiteActions.assessVenuesAction(shared));
 }

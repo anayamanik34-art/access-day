@@ -149,7 +149,7 @@ test("the planner's bridge shares only public reads, with every site", async () 
   const { registerActions } = await import("../bridge/bridge-actions.js");
   const shared = [];
   registerActions({ register: (action) => shared.push(action) });
-  assert.deepEqual(shared.map((action) => action.name).sort(), ["check_day", "get_directory"]);
+  assert.deepEqual(shared.map((action) => action.name).sort(), ["assess_venues", "check_day", "get_directory"]);
   for (const action of shared) {
     assert.equal(action.effect, "read");
     assert.equal(action.availability, "bridge");

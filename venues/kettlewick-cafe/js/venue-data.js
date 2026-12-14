@@ -99,4 +99,27 @@ export const VENUE = {
     "take orders online",
     "deliver food",
   ],
+  // Open Access Facts 0.2 features. Each one points at the published fact that proves it
+  // (topic.index), so a page or agent can always quote the venue's own words.
+  features: {
+    step_free_entrance: { value: false, evidence: ["entrance.0", "known_barriers.0"] },
+    ramp_on_request: { value: true, evidence: ["entrance.0"] },
+    step_free_throughout: { value: true, evidence: ["getting_around.0"] },
+    accessible_toilet: { value: true, evidence: ["toilets.0"] },
+    changing_place_hoist: { value: false, evidence: ["toilets.1", "known_barriers.3"] },
+    seating_throughout: { value: true, evidence: ["seating_and_rest.0"] },
+    quiet_space: { value: true, evidence: ["sensory.1"] },
+    loud_or_flashing: { value: true, evidence: ["sensory.0", "known_barriers.1"] },
+    hearing_loop: { value: false, evidence: ["hearing.0", "known_barriers.2"] },
+    captions_or_written: { value: true, evidence: ["hearing.1"] },
+    large_print_or_braille: { value: true, evidence: ["sight.0"] },
+    audio_or_read_aloud: { value: true, evidence: ["sight.1"] },
+    assistance_dogs_welcome: { value: true, evidence: ["assistance.0"] },
+    allergen_info: { value: true, evidence: ["assistance.1"] },
+  },
+  timeWindows: [
+    { kind: "quiet", days: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"], from: "08:00", to: "11:00", evidence: ["venue.quiet_times"] },
+    { kind: "quiet", days: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"], from: "14:30", to: "16:00", evidence: ["venue.quiet_times"] },
+    { kind: "busy", days: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"], from: "12:00", to: "14:00", evidence: ["sensory.0"] },
+  ],
 };

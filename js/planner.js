@@ -4,6 +4,8 @@
 // both follow one set of rules. index.html loads this module, and site-actions.js
 // imports it by the same URL, so they share one Planner.
 import { VENUES, NEEDS, DAYS, ROUTES } from "./planner-data.js";
+import { assessVenue, STATUS_INFO, NEED_NAMES } from "../tools/access-facts/assess.mjs";
+import { planDay, ENERGY } from "./replanner.js";
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -20,6 +22,175 @@ export class Planner {
     this.nextStopNumber = 1;
     this.version = 0;
     this.lastMessage = "";
+    // How the visitor feels today, which shapes visit lengths and rest breaks.
+    this.comfort = { energy: "full", lunch: true };
+    // The last replan: what changed and why, and the plan before it, for Undo.
+    this.lastReplan = null;
+    this.undoSnapshot = null;
+  }
+
+  // --- Venues' published Open Access Facts --------------------------------------------
+
+  /**
+   * Load every venue's published access-facts.json once. The planner reads the venue's
+   * own published file, never a copy, so the badges always match the venue's page.
+   *
+   * :return: A map of venue id to its document (or null when it could not be read).
+   */
+  static loadFacts() {
+    if (!Planner.factsPromise) {
+      Planner.factsPromise = Promise.all(VENUES.map(async (venue) => {
+        const url = new URL(venue.facts, Planner.siteBase());
+        try {
+          let text;
+          if (url.protocol === "file:") {
+            const { readFile } = await import("node:fs/promises");
+            text = await readFile(url, "utf8");
+          } else {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            text = await response.text();
+          }
+          return [venue.id, JSON.parse(text)];
+        } catch (error) {
+          console.error(`Could not read ${venue.name}'s access facts`, error);
+          return [venue.id, null];
+        }
+      })).then((entries) => {
+        Planner.facts = Object.fromEntries(entries);
+        return Planner.facts;
+      });
+    }
+    return Planner.factsPromise;
+  }
+
+  /**
+   * Assess each venue for the given needs and day, from its published facts.
+   *
+   * :param day: A day id, or null.
+   * :param needs: Need ids.
+   * :param withEvidence: Include the venue's quoted words for each verdict.
+   * :return: A list, one per venue, in directory order.
+   */
+  static assess(day, needs, withEvidence = true) {
+    return VENUES.map((venue) => {
+      const doc = Planner.facts?.[venue.id];
+      if (!doc) {
+        return { venueId: venue.id, name: venue.name, status: "unknown", label: "Unknown", summary: "This venue's published access facts could not be read just now.", needs: {} };
+      }
+      const result = assessVenue(doc, { needs, day });
+      const out = {
+        venueId: venue.id,
+        name: venue.name,
+        status: result.status,
+        label: STATUS_INFO[result.status].label,
+        summary: result.summary,
+        open: result.open,
+        hours: result.hours,
+        facts_last_checked: result.lastChecked,
+        facts_url: new URL(venue.facts, Planner.siteBase()).href,
+        needs: {},
+      };
+      for (const [need, verdict] of Object.entries(result.needs)) {
+        out.needs[need] = { status: verdict.status, label: STATUS_INFO[verdict.status].label, reason: verdict.reason };
+        if (withEvidence) {
+          out.needs[need].evidence = verdict.evidence.map((item) => `${item.title}: ${item.text}`);
+        }
+        if (verdict.advice) {
+          out.needs[need].advice = verdict.advice;
+        }
+      }
+      return out;
+    });
+  }
+
+  /**
+   * The assessment for this visitor's day and needs.
+   */
+  assessments(withEvidence = true) {
+    return Planner.assess(this.day, this.needs, withEvidence);
+  }
+
+  /**
+   * Plan or replan the day around the visitor's needs, energy and preferences, and show
+   * what changed and why. The visitor can undo it.
+   *
+   * :param args: {energy, from, breakNow, lunch, venues}. from is "HH:MM" to keep the
+   *   day so far and replan the rest; leave it out to plan the whole day.
+   * :return: {ok, itinerary, changes, skipped, notes, version} or {ok: false, reason}.
+   */
+  replan(args = {}) {
+    if (!this.day) {
+      return { ok: false, reason: "Choose the day of the visit first.", field: "day" };
+    }
+    if (!Planner.facts) {
+      return { ok: false, reason: "The venues' access facts are still loading. Try again in a moment.", field: "facts" };
+    }
+    if (args.energy !== undefined && !ENERGY[args.energy]) {
+      return { ok: false, reason: `Energy must be one of: ${Object.keys(ENERGY).join(", ")}.`, field: "energy" };
+    }
+    if (args.from !== undefined && args.from !== null && !TIME.test(args.from)) {
+      return { ok: false, reason: "Give the time to replan from as HH:MM, such as 11:30.", field: "from" };
+    }
+    if (args.venues && args.venues.some((id) => !Planner.venueIds().includes(id))) {
+      return { ok: false, reason: `Choose from the planner's venues: ${Planner.venueIds().join(", ")}.`, field: "venues" };
+    }
+    const snapshot = { stops: structuredClone(this.stops), comfort: { ...this.comfort } };
+    if (args.energy) this.comfort.energy = args.energy;
+    if (typeof args.lunch === "boolean") this.comfort.lunch = args.lunch;
+    const result = planDay({
+      venues: VENUES.map((venue) => ({ ...venue, doc: Planner.facts[venue.id] })).filter((venue) => venue.doc),
+      routes: ROUTES,
+      day: this.day,
+      needs: this.needs,
+      energy: this.comfort.energy,
+      lunch: this.comfort.lunch,
+      from: args.from || null,
+      breakNow: Boolean(args.breakNow),
+      current: this.stops,
+      only: args.venues || null,
+    });
+    if (!result.ok) {
+      return result;
+    }
+    this.undoSnapshot = snapshot;
+    this.stops = result.stops.map((stop) => {
+      if (stop.id) return stop;
+      const id = `stop-${this.nextStopNumber}`;
+      this.nextStopNumber += 1;
+      return { ...stop, id };
+    });
+    this.version += 1;
+    this.lastReplan = { reason: args.reason || null, changes: result.changes, skipped: result.skipped, notes: result.notes, energy: result.energy, at: args.from || null };
+    this.lastMessage = result.changes.length ? `Replanned: ${result.changes.length} change${result.changes.length === 1 ? "" : "s"}.` : "Replanned: the day already fits.";
+    this.render();
+    return {
+      ok: true,
+      itinerary: structuredClone(this.stops),
+      changes: result.changes.map((change) => change.text),
+      skipped: result.skipped,
+      notes: result.notes,
+      energy: ENERGY[result.energy].label,
+      warnings: this.travelWarnings(),
+      version: this.version,
+    };
+  }
+
+  /**
+   * Put back the plan from before the last replan.
+   */
+  undoReplan() {
+    if (!this.undoSnapshot) {
+      return { ok: false, reason: "There is nothing to undo." };
+    }
+    this.stops = this.undoSnapshot.stops;
+    this.comfort = this.undoSnapshot.comfort;
+    this.undoSnapshot = null;
+    this.lastReplan = null;
+    this.version += 1;
+    this.lastMessage = "Undone: your plan is back as it was.";
+    this.render();
+    return { ok: true, itinerary: structuredClone(this.stops), version: this.version };
   }
 
   /**
@@ -90,6 +261,9 @@ export class Planner {
       itinerary: this.stops,
       travel: Planner.legs(this.stops),
       warnings: this.travelWarnings(),
+      comfort: { energy: this.comfort.energy, energy_label: ENERGY[this.comfort.energy].label, lunch: this.comfort.lunch },
+      last_replan: this.lastReplan ? { changes: this.lastReplan.changes.map((change) => change.text), skipped: this.lastReplan.skipped } : null,
+      suitability: Planner.facts ? this.assessments(false) : "loading",
       version: this.version,
       ...Planner.directory(),
     });
@@ -115,11 +289,17 @@ export class Planner {
     if (notes.length > 300) {
       return { ok: false, reason: "Keep the notes under 300 characters.", field: "notes" };
     }
+    const changed = day !== this.day || [...new Set(needs)].sort().join() !== [...this.needs].sort().join();
     this.day = day;
     this.needs = [...new Set(needs)];
     this.notes = notes;
     this.version += 1;
     this.lastMessage = "Visit details saved.";
+    // Needs or the day changed with a plan in place: replan it, and say what changed.
+    if (changed && this.stops.length && this.day && Planner.facts) {
+      const replanned = this.replan({ reason: "Your day or access needs changed." });
+      return { ok: true, visit: { day: this.day, needs: this.needs, notes: this.notes }, replanned: { changes: replanned.changes, skipped: replanned.skipped }, version: this.version };
+    }
     this.render();
     return { ok: true, visit: { day: this.day, needs: this.needs, notes: this.notes }, version: this.version };
   }
@@ -142,6 +322,7 @@ export class Planner {
       start: args.start,
       end: args.end,
       accessSummary: (args.accessSummary || "").trim(),
+      breaks: [],
     };
     this.nextStopNumber += 1;
     this.stops.push(stop);

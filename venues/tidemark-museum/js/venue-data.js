@@ -102,4 +102,28 @@ export const VENUE = {
     "reserve a wheelchair in advance",
     "arrange transport",
   ],
+  // Open Access Facts 0.2 features. Each one points at the published fact that proves it
+  // (topic.index), so a page or agent can always quote the venue's own words.
+  features: {
+    step_free_entrance: { value: true, evidence: ["entrance.0"] },
+    step_free_throughout: { value: false, evidence: ["getting_around.1", "known_barriers.0"] },
+    accessible_toilet: { value: true, evidence: ["toilets.0"] },
+    changing_place_hoist: { value: true, evidence: ["toilets.1"] },
+    mobility_aid_loan: { value: true, evidence: ["getting_around.2", "seating_and_rest.1"] },
+    seating_throughout: { value: true, evidence: ["seating_and_rest.0"] },
+    quiet_space: { value: true, evidence: ["seating_and_rest.2"] },
+    loud_or_flashing: { value: true, evidence: ["sensory.0", "known_barriers.1"] },
+    sensory_kit: { value: true, evidence: ["sensory.1"] },
+    hearing_loop: { value: true, evidence: ["hearing.0"] },
+    captions_or_written: { value: true, evidence: ["hearing.1"] },
+    sign_language: { value: true, evidence: ["hearing.2"] },
+    large_print_or_braille: { value: true, evidence: ["sight.0"] },
+    audio_or_read_aloud: { value: true, evidence: ["sight.1"] },
+    tactile: { value: true, evidence: ["sight.2"] },
+    assistance_dogs_welcome: { value: true, evidence: ["assistance.0"] },
+  },
+  timeWindows: [
+    { kind: "quiet", days: ["tuesday"], from: "10:00", to: "12:00", evidence: ["venue.quiet_times"] },
+    { kind: "busy", days: ["saturday", "sunday"], from: "13:00", to: "15:00", evidence: ["sensory.2"] },
+  ],
 };

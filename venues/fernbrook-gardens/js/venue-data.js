@@ -99,4 +99,25 @@ export const VENUE = {
     "arrange guided tours",
     "sell food",
   ],
+  // Open Access Facts 0.2 features. Each one points at the published fact that proves it
+  // (topic.index), so a page or agent can always quote the venue's own words.
+  features: {
+    step_free_entrance: { value: true, evidence: ["entrance.0"] },
+    step_free_throughout: { value: false, evidence: ["getting_around.2", "known_barriers.0"] },
+    accessible_toilet: { value: true, evidence: ["toilets.0"] },
+    changing_place_hoist: { value: false, evidence: ["toilets.1", "known_barriers.1"] },
+    mobility_aid_loan: { value: true, evidence: ["getting_around.3"] },
+    seating_throughout: { value: true, evidence: ["seating_and_rest.0"] },
+    quiet_space: { value: true, evidence: ["seating_and_rest.1"] },
+    loud_or_flashing: { value: false, evidence: ["sensory.2"] },
+    hearing_loop: { value: true, evidence: ["hearing.0"] },
+    captions_or_written: { value: true, evidence: ["hearing.1"] },
+    large_print_or_braille: { value: true, evidence: ["sight.0", "sight.1"] },
+    tactile: { value: true, evidence: ["sight.0", "sight.2"] },
+    assistance_dogs_welcome: { value: true, evidence: ["assistance.0"] },
+    assistance_dog_restrictions: { value: true, evidence: ["assistance.0", "known_barriers.3"] },
+  },
+  timeWindows: [
+    { kind: "busy", days: ["wednesday", "thursday"], from: "11:00", to: "14:00", evidence: ["venue.quiet_times"] },
+  ],
 };

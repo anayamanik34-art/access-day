@@ -43,7 +43,18 @@
         }
       },
       "instructions": "\nYou are the access assistant on the {site_name} website. You help disabled visitors, and the people and assistants who plan with them, find out whether {site_name} works for their needs: arrival, entrance, getting around, toilets, seating, sensory, hearing, sight and assistance.\n{grounding_rules}\n{access_rules}\n{cruse_rules}\n",
-      "tools": []
+      "tools": [
+        "website_get_venue_access",
+        "website_show_access_topic"
+      ]
+    },
+    {
+      "name": "website_get_venue_access",
+      "toolbox": "website_get_venue_access"
+    },
+    {
+      "name": "website_show_access_topic",
+      "toolbox": "website_show_access_topic"
     }
   ]
 }
