@@ -1,71 +1,78 @@
 # Devpost description
 
-Paste each section into the matching Devpost field. Remove anything in `[square brackets]` that is not true on the live site when you submit.
+Paste each section into the matching Devpost field. Anything in `[square brackets]` must be checked on the live site before you submit: keep it only if it is true, then remove the brackets.
 
 ---
 
 **Project name:** Access Day
 
-**Tagline (under 200 characters):** Plan a day out that works for your body, not around it. Each venue's own agent answers access questions from its own facts, right in your browser.
+**Tagline (under 200 characters):** Plan a day out that works for your body. Each venue's own agent answers from its own published facts, and your plan adapts when your energy runs low.
 
 **Short description (for YouTube too):**
-Access Day is an open agentic website that plans accessible days out. You tell it your access needs, and it asks each venue's own access agent, which runs in your browser and answers only from that venue's published facts. You get an itinerary with step-free travel and every barrier named up front. Built on the open agentic web spec. Larkhaven and its venues are fictional.
+Access Day is an open agentic website that plans accessible days out. Tell it your access needs and it asks each venue's own agent, which runs in your browser and answers only from that venue's published facts. Every venue is rated Suitable, Conditional, Unsuitable or Unknown for you, with the venue's own words as evidence. Say "I'm tired" and the plan adds a rest break where the venue says you can sit, and lightens the rest of the day. Larkhaven and its venues are fictional.
 
 ---
 
 ## Inspiration
 
-About 1 in 6 people in the world live with a disability. For many of them, a simple day out takes hours of planning: phoning venues, reading old reviews, and still arriving to find a broken lift or no changing room. The facts exist, but they sit on each venue's own website, written in different ways, often out of date, and no one puts them together.
+About 1 in 6 people in the world live with a disability. For many of them, a day out means hours of phone calls and old reviews, and they can still arrive to find no step-free entrance or a room full of flashing lights. And a plan that works at 10 a.m. may not work at 2 p.m., when energy, pain or sensory load has changed.
 
-The open agentic web gives every website its own agent. That fits this problem exactly. The venue knows its own access best, so the venue's agent should answer. A planner should ask those agents, not scrape or copy them.
+The facts exist, but each venue has them on its own website, written in its own way. The open agentic web gives every website its own agent, and that fits this problem exactly. The venue knows its own access best, so the venue's agent should answer, and a planner should ask those agents rather than scrape them or guess.
 
 ## What it does
 
 Access Day is four open agentic websites in the fictional town of Larkhaven: a planner and three venues (Tidemark Museum, Kettlewick Café and Fernbrook Gardens).
 
-- **You say what you need, in your own words.** "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch." Or pick needs from the form: wheelchair, short walks only, changing room with a hoist, low vision, Deaf or hard of hearing, sensory, assistance dog, food needs.
-- **The planner asks each venue's own agent.** Your browser loads each venue's published agent network and runs it. The venue's agent answers only from the venue's own access facts.
-- **You get an honest day.** A timeline with times, step-free travel between stops, and every barrier named, such as "the woodland trail is gravel and steep". Before you see the day, a second agent, the barrier checker, checks its times, overlaps and step-free travel, and compares each of your needs with what each venue said.
-- **The agents act on the page.** The planner fills in your visit and adds stops to your itinerary. Say "make the text bigger" and it changes the display. On a venue page, the venue's agent opens the access topic you asked about.
-- **Take the plan with you.** Add to calendar, copy as text, or print just the plan.
-- **Accessible by design.** A Display menu on every page for larger text, high contrast, reduced motion and wider spacing. Checked with axe-core against WCAG 2.2 AA at desktop and 320 px wide.
-- **Other sites can call it.** A hotel, a tourist office or a disability support group can add the planner's network address to their own agent and plan days for their visitors. The planner's public directory and day check are shared through its action bridge.
-- **No server, your key.** Everything runs in the browser. Connect with Otari or OpenRouter, or paste a key from another provider. The key stays in your browser and is never sent to a venue. No key? The guided demo lets anyone try the whole flow first. It says plainly that a simple rule-based stand-in replaces the AI model, while the agent networks, the venue calls and every fact stay real.
+- **Say what you need, in your own words.** For example: "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch." You can also pick from eight needs: wheelchair, short walks only, regular rest, changing room with a hoist, low vision, Deaf or hard of hearing, sensory, and assistance dog, plus food needs.
+- **Each venue's own agent answers.** Your browser loads each venue's published agent network and runs it. The venue's agent answers only from the venue's own access facts.
+- **Honest ratings, with evidence.** Each venue gets **Suitable, Conditional, Unsuitable or Unknown** for each of your needs. Open any rating to read the venue's own words behind it and the date the venue last checked them. If a venue has not published something, the rating is Unknown and says "ask first". It never guesses.
+- **A day that adapts to you.** The plan uses each venue's published quiet times and avoids its busy times. Choose your energy level (full, some or low) and you get shorter visits, fewer stops and more rest. Say "It's 13:00 and I'm really tired" and the planner adds a rest break at the place the venue says you can sit, shortens or drops later stops, explains each change and lets you undo it. If you change your needs or the day, the plan is redone automatically.
+- **Agents at work, live.** A panel shows the planner, the barrier checker and each venue's agent as they work, with a step-by-step log, timings and the checker's verdict. Before you see the day, the barrier checker compares it with each venue's published status.
+- **Agents act on the page.** The planner fills in your visit, adds stops and changes the display ("make the text bigger"). On a venue page, the venue's agent opens the access topic you asked about.
+- **Take it with you.** Add to calendar (rest breaks included), copy as text, or print just the plan.
+- **Accessible by design.** A Display menu on every page offers larger text, high contrast, reduced motion and wider spacing. axe-core finds 0 WCAG 2.2 AA problems on every page, including high contrast and 320 px screens.
+- **Honest about AI.** With your own key, the badge shows the model that actually answered. With no key, the guided demo (`?demo=1`) lets anyone try the whole flow, and the badge says "Guided demo: rule-based, no AI". The agent networks, venue calls and facts in the demo are all real.
+- **Other sites can call it.** A hotel or a disability support group can add the planner's network address to their own agent. The planner's directory, day check and ratings are shared through its action bridge.
+- **No server, your key.** Everything runs in the browser. Connect with Otari or OpenRouter, or paste a key from another provider. The key stays in your browser and is never sent to a venue.
 
 ## How I built it
 
-- **The spec, all the way through.** The planner's network has two agents: the front agent and the barrier checker. Each of the four sites publishes an `agent-manifest.json` and a resolved `*.network.json`, built from a `.hocon` source with the official `build_network.mjs`. The `runtime/` folder is the official browser runtime, unchanged.
-- **Site-to-site calls.** The planner names each venue's network URL as a partner, with a closed peer policy. The browser fetches each venue's manifest and network and runs it on the visitor's own model. Venues share their public access facts through their action bridges.
-- **Website actions.** The planner registers `set_visit`, `add_stop`, `remove_stop`, `clear_plan`, `check_day`, `set_display` and `get_directory`. Venues register actions to read their facts and open an access topic.
-- **Plain HTML, CSS and JavaScript,** hosted on GitHub Pages. No build step for the pages and no backend.
-- **Tests.** Node tests for the planner rules, venue actions and bridge sharing. An end-to-end browser test with a scripted stand-in model, so it needs no key. An axe-core accessibility check. A check that each published network matches its source. All run on every pull request.
+- **The spec, all the way through.** The planner's network has two agents: the front agent and the barrier checker. Each site publishes an `agent-manifest.json` and a `*.network.json` built from `.hocon` with the official `build_network.mjs`, with 0 errors and 0 warnings under the latest per-agent tool rule. `runtime/` is the official browser runtime, unchanged.
+- **Site-to-site calls.** The planner lists each venue's network URL as a partner, with a closed peer policy. [Kettlewick Café is hosted on its own origin, so the browser shows the spec's consent card before the planner contacts it.]
+- **Website actions.** The planner has `set_visit`, `assess_venues`, `replan_day`, `add_stop`, `remove_stop`, `clear_plan`, `check_day`, `set_display` and `get_directory`. Each venue has actions to read its facts and open an access topic.
+- **Evidence engine.** The ratings and the replanner are plain JavaScript that use only facts the venue has published. Each rating cites the exact published sentence it rests on.
+- **Plain HTML, CSS and JavaScript** on GitHub Pages. No backend and no build step for the pages.
+- **Tests on every change.** 41 Node tests, including "every rating quotes only the venue's own words, for every need and day". An end-to-end browser test with a scripted stand-in model. An axe-core WCAG 2.2 AA check. A check that each published network matches its source. After each deploy, the same checks run again against the live site, along with the official partner check. [A real-model check runs on the site's default router.]
 
 ## Tools I built for the community
 
-- **[agentic-web-lint](https://github.com/anayamanik34-art/access-day/tree/main/tools/agentic-web-lint):** checks any agentic website folder against the spec before publishing. Each finding names its spec section. It catches a wrong front agent, a leaked API key, an `http` peer, a peer outside the policy, a missing network file and an unresolved substitution. It validates with the site's own runtime, so "passes here" means "loads in the browser".
-- **[Open Access Facts](https://github.com/anayamanik34-art/access-day/tree/main/tools/access-facts):** a small JSON format for a venue's access facts, with a JSON Schema, a validator, a drop-in website action and a starter agent. Any venue can publish `access-facts.json` and have an agent that answers from it in an afternoon. The three Larkhaven venues use it.
+- **[Open Access Facts 0.2](https://github.com/anayamanik34-art/access-day/tree/main/tools/access-facts):** an open JSON format for a venue's access facts. It covers 19 features, such as a step-free entrance, a changing room with a hoist or a hearing loop, plus quiet and busy times. Each feature must point to the published sentence that proves it. It comes with a JSON Schema, a validator, the rating engine, a drop-in website action and a starter agent.
+- **[Onboarding studio](https://anayamanik34-art.github.io/access-day/join.html):** a venue pastes its facts and sees live validation, evidence coverage, and the ratings visitors would get on any day. It then gets ready-to-use agent network files and the build commands.
+- **`join-check`:** one command that checks a venue's site, or a local folder, is ready to join the network. It checks facts, CORS, manifest and network.
+- **[agentic-web-lint](https://github.com/anayamanik34-art/access-day/tree/main/tools/agentic-web-lint):** checks any agentic website folder against the spec before publishing, including the new rule that each agent lists the website tools it calls. Each finding names its spec section.
 
 ## Challenges I ran into
 
-- **Making the agent honest.** An access planner that guesses is worse than none. Every venue agent is told to answer only from its facts and to say "the venue has not published this" when it does not know. The planner must name barriers, not hide them.
-- **Judges and visitors without a key.** A static site cannot hold a key. So I built a guided demo: open any page with `?demo=1` and a small rule-based stand-in answers in place of the AI model, inside the browser. It is labelled on screen, it sends nothing off the site, and everything else is real, so judges can see the planner call each venue's own network and act on the page.
-- **Accessibility of the chat itself.** The axe check found the chat list could not be scrolled by keyboard on small screens. I fixed it on every page.
+- **Never inventing accessibility facts.** An access planner that guesses is worse than none. Ratings are worked out only from published features, each tied to a published sentence. Unknown is a first-class answer. An automated code review found that a partly published need could come out Unsuitable, and I changed it to Unknown with a test.
+- **Replanning without losing the day.** When you say you're tired mid-visit, the stops you've already done stay, the current one is cut short, any rest break that has not started yet is removed, and only the rest of the day changes. If you don't say what time it is, the planner asks first.
+- **Judges without a key.** A static site cannot hold a key, so the guided demo runs a labelled rule-based stand-in inside the browser. The runtime's own badge used to call this a "real LLM". I changed the wording so it is never mistaken for AI.
+- **Accessibility of the agent UI itself.** The ratings table had to reflow at 320 px without hiding evidence. The live agent panel had to announce progress politely to screen readers without flooding them.
 - **Otari:** [one sentence from otari.md].
 
 ## Accomplishments I'm proud of
 
-- A venue's own agent answers for that venue, in the visitor's browser, with no server in between. That is the open agentic web doing something a normal website cannot.
-- The planner is accessible itself: zero WCAG 2.2 AA violations at desktop width, plus a Display menu the agent can also change when you ask.
-- Two reusable tools other builders can use today.
+- A venue's own agent answers for that venue, in the visitor's browser, with no server in between, and every rating shows its evidence.
+- The plan adapts to fatigue and sensory load using only what the venues have published.
+- 0 WCAG 2.2 AA violations, a live view of agents working together, and an honest label for the AI.
+- Four reusable tools that any venue or builder can use today.
 
 ## What I learned
 
-The spec's partner model maps closely to how trust works in real life. You trust the venue about the venue. Keeping each fact with its owner made the design simpler and the answers more honest.
+The spec's partner model matches how trust works in real life: you trust the venue about the venue. Keeping each fact with its owner, and showing the source, made the answers more honest and the design simpler.
 
 ## What's next
 
-- Real venues: Open Access Facts is ready for any venue to publish today.
-- Host venues on their own domains, so the spec's cross-site consent step is part of every plan.
+- Real venues: Open Access Facts and the onboarding studio are ready for any venue to publish today.
 - Let visitors report a barrier back to the venue's agent, so facts stay up to date.
 - Public transport agents for live lift and ramp status between stops.
 
@@ -76,5 +83,7 @@ The spec's partner model maps closely to how trust works in real life. You trust
 ## Links
 
 - Live site: https://anayamanik34-art.github.io/access-day/
+- Guided demo (no key): https://anayamanik34-art.github.io/access-day/?demo=1
+- Onboarding studio: https://anayamanik34-art.github.io/access-day/join.html
 - Source: https://github.com/anayamanik34-art/access-day
 - Planner network: https://anayamanik34-art.github.io/access-day/access_day_planner
