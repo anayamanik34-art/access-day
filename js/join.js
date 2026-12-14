@@ -27,6 +27,11 @@ function badge(status) {
   return el("span", { class: `badge badge-small badge-${status}` }, el("span", { class: "badge-icon", "aria-hidden": "true", text: info.icon }), info.label);
 }
 
+/** replaceChildren without turning a skipped (null) child into the text "null". */
+function fill(node, ...children) {
+  node.replaceChildren(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
+}
+
 export class Studio {
   static async load(url) {
     const status = $("#studio-status");
@@ -65,14 +70,14 @@ export class Studio {
       ...result.errors.map((issue) => el("li", {}, el("code", { text: issue.path || "(document)" }), ` ${issue.message}`)),
       ...result.warnings.map((issue) => el("li", { class: "issue-warn" }, el("code", { text: issue.path }), ` Warning: ${issue.message}`)),
     ];
-    checks.replaceChildren(
+    fill(checks,
       el("p", { class: result.ok ? "check-ok" : "check-bad", text: result.ok ? `Valid ${doc.spec}. Every evidence pointer resolves to a published fact.` : `${result.errors.length} problem${result.errors.length === 1 ? "" : "s"} to fix before publishing.` }),
       items.length ? el("ul", { class: "issues" }, items) : null);
 
     const cover = coverage(doc);
     const total = Object.keys(FEATURES).length;
     const percent = Math.round((cover.published.length / total) * 100);
-    $("#coverage").replaceChildren(
+    fill($("#coverage"),
       el("p", { text: `${cover.published.length} of ${total} features published with evidence.` }),
       el("div", { class: "meter", role: "img", "aria-label": `${percent}% of features published` }, el("span", { style: `width:${percent}%` })),
       cover.unknownNeeds.length
@@ -82,11 +87,11 @@ export class Studio {
 
     const day = $("#preview-day").value;
     const assessed = assessVenue(doc, { needs: KNOWN_NEEDS, day });
-    $("#preview").replaceChildren(
+    $("#preview").replaceChildren(...[
       assessed.closedReason ? el("p", {}, badge("unsuitable"), ` ${assessed.closedReason}`) : null,
       el("ul", { class: "preview-list" }, Object.entries(assessed.needs).map(([need, verdict]) => el("li", {},
         badge(verdict.status), " ", el("strong", { text: `${NEED_NAMES[need]}: ` }), verdict.reason,
-        verdict.evidence.length ? el("details", {}, el("summary", { text: "Your words behind this" }), el("ul", {}, verdict.evidence.map((item) => el("li", {}, el("span", { class: "evidence-topic", text: `${item.title}: ` }), el("q", { text: item.text }))))) : null))));
+        verdict.evidence.length ? el("details", {}, el("summary", { text: "Your words behind this" }), el("ul", {}, verdict.evidence.map((item) => el("li", {}, el("span", { class: "evidence-topic", text: `${item.title}: ` }), el("q", { text: item.text }))))) : null)))].filter(Boolean));
 
     Studio.files(doc);
   }
