@@ -38,7 +38,7 @@ Access Day is four open agentic websites in the fictional town of Larkhaven: a p
 ## How I built it
 
 - **The spec, all the way through.** The planner's network has two agents: the front agent and the barrier checker. Each site publishes an `agent-manifest.json` and a `*.network.json` built from `.hocon` with the official `build_network.mjs`, with 0 errors and 0 warnings under the latest per-agent tool rule. `runtime/` is the official browser runtime, unchanged.
-- **Site-to-site calls.** The planner lists each venue's network URL as a partner, with a closed peer policy. [Kettlewick Café is hosted on its own origin, so the browser shows the spec's consent card before the planner contacts it.]
+- **Site-to-site calls.** The planner lists each venue's network URL as a partner, with a closed peer policy. Kettlewick Café is published on its own origin (`kettlewick-cafe.github.io`), so before the planner contacts it, the browser shows the spec's consent card. The visitor can allow it once, always, or decline.
 - **Website actions.** The planner has `set_visit`, `assess_venues`, `replan_day`, `add_stop`, `remove_stop`, `clear_plan`, `check_day`, `set_display` and `get_directory`. Each venue has actions to read its facts and open an access topic.
 - **Evidence engine.** The ratings and the replanner are plain JavaScript that use only facts the venue has published. Each rating cites the exact published sentence it rests on.
 - **Plain HTML, CSS and JavaScript** on GitHub Pages. No backend and no build step for the pages.
@@ -85,5 +85,6 @@ The spec's partner model matches how trust works in real life: you trust the ven
 - Live site: https://anayamanik34-art.github.io/access-day/
 - Guided demo (no key): https://anayamanik34-art.github.io/access-day/?demo=1
 - Onboarding studio: https://anayamanik34-art.github.io/access-day/join.html
+- Kettlewick Café, on its own origin: https://kettlewick-cafe.github.io/
 - Source: https://github.com/anayamanik34-art/access-day
 - Planner network: https://anayamanik34-art.github.io/access-day/access_day_planner
