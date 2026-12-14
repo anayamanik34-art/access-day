@@ -12,6 +12,7 @@ permissions:
 
 env:
   SITE: https://anayamanik34-art.github.io/access-day/
+  CAFE: https://kettlewick-cafe.github.io/
 
 jobs:
   live:
@@ -47,15 +48,25 @@ jobs:
           check "access_day_planner.network.json" "application/json"
           check "agent-manifest.json" "application/json"
           check "runtime/index.js" "(application|text)/javascript"
-          for venue in tidemark-museum kettlewick-cafe fernbrook-gardens; do
+          for venue in tidemark-museum fernbrook-gardens; do
             check "venues/${venue}/agent-manifest.json" "application/json"
             check "venues/${venue}/access-facts.json" "application/json"
           done
+          # Kettlewick Café, on its own origin.
+          SITE="$CAFE"
+          check "" "text/html"
+          check "agent-manifest.json" "application/json"
+          check "kettlewick_cafe.network.json" "application/json"
+          check "access-facts.json" "application/json"
           exit $fail
+      - name: The café's published facts match the planner's copy
+        run: |
+          curl -sf "${CAFE}access-facts.json" | cmp - venues/kettlewick-cafe/access-facts.json \
+            || (echo "::error::The café's published access-facts.json differs from venues/kettlewick-cafe/access-facts.json. Publish the café again." && exit 1)
       - name: Official partner check on each venue network
         run: |
-          for venue in tidemark-museum/tidemark_museum kettlewick-cafe/kettlewick_cafe fernbrook-gardens/fernbrook_gardens; do
-            node ../agentic-web/skills/agentify-website/scripts/check_partner.mjs "${SITE}venues/${venue}" --origin https://anayamanik34-art.github.io
+          for network in "${SITE}venues/tidemark-museum/tidemark_museum" "${CAFE}kettlewick_cafe" "${SITE}venues/fernbrook-gardens/fernbrook_gardens"; do
+            node ../agentic-web/skills/agentify-website/scripts/check_partner.mjs "$network" --origin https://anayamanik34-art.github.io
           done
       - name: End-to-end browser check on the live site
         run: node tests/browser-check.mjs "$SITE"

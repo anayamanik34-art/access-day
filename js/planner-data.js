@@ -25,9 +25,11 @@ export const VENUES = [
     name: "Kettlewick Café",
     kind: "Small café for breakfast, lunch and cake",
     area: "Old town",
-    page: "venues/kettlewick-cafe/index.html",
-    network: "venues/kettlewick-cafe/kettlewick_cafe",
-    assistant: "access_day_venues_kettlewick_cafe_kettlewick_cafe",
+    // Published on its own origin, so calling it crosses a site boundary (consent card).
+    page: "https://kettlewick-cafe.github.io/index.html",
+    network: "https://kettlewick-cafe.github.io/kettlewick_cafe",
+    assistant: "kettlewick_cafe",
+    // The same file the café publishes at its origin (built from this repository).
     facts: "venues/kettlewick-cafe/access-facts.json",
     // A seated meal stop: the planner offers it for lunch and counts it as a rest.
     meal: true,

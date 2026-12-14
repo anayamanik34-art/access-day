@@ -8,8 +8,8 @@
     "address": "18 Mill Lane, Larkhaven",
     "phone": "555-0174",
     "email": "hello@kettlewick.example",
-    "page": "https://anayamanik34-art.github.io/access-day/venues/kettlewick-cafe/",
-    "agent_network": "https://anayamanik34-art.github.io/access-day/venues/kettlewick-cafe/kettlewick_cafe",
+    "page": "https://kettlewick-cafe.github.io/",
+    "agent_network": "https://kettlewick-cafe.github.io/kettlewick_cafe",
     "opening_hours": {
       "monday": {
         "open": "08:00",

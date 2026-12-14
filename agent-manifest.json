@@ -27,7 +27,8 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://anayamanik34-art.github.io"
+    "https://anayamanik34-art.github.io",
+    "https://kettlewick-cafe.github.io"
   ],
   "peer_policy": {
     "mode": "closed",

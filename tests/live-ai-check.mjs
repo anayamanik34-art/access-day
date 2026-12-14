@@ -52,10 +52,19 @@ async function ask(text, timeout = 300000) {
   await page.fill("#ns-input", text);
   await page.keyboard.press("Enter");
   const started = Date.now();
+  // Kettlewick Café is on its own origin: allow the consent card when it appears, and note it.
+  const consents = [];
+  const allow = setInterval(async () => {
+    const card = page.locator('#ns-msgs .ns-consent:has(button[data-d="allow"])').first();
+    if (await card.count().catch(() => 0)) {
+      consents.push((await card.innerText().catch(() => "")).split("\n")[0]);
+      await card.locator('button[data-d="allow"]').click().catch(() => {});
+    }
+  }, 500);
   await page.waitForFunction((count) => {
     const steps = [...document.querySelectorAll("#activity-log li")].slice(count);
     return steps.some((step) => /Planner/.test(step.textContent) && /(finished|stopped with a problem)/.test(step.textContent));
-  }, before, { timeout });
+  }, before, { timeout }).finally(() => clearInterval(allow));
   await page.waitForTimeout(1500);
   const messages = await page.locator("#ns-msgs").innerText();
   const steps = await page.locator("#activity-log li").evaluateAll((items, count) => items.slice(count).map((item) => item.textContent.replace(/\s+/g, " ").trim()), before);
@@ -66,6 +75,7 @@ async function ask(text, timeout = 300000) {
     steps,
     reply: messages.slice(messages.lastIndexOf(text) + text.length).trim(),
     stops: await page.locator("#itinerary .stop").count(),
+    consents,
   };
   report.turns.push(turn);
   save();
