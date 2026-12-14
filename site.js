@@ -44,7 +44,8 @@ export class AssistantMount {
       AssistantMount.demo = DemoMode.active();
       AssistantMount.engine = booted.engine;
       AssistantMount.labelChat();
-      AssistantMount.watchAgents(booted.trace);
+      // Wait for the agents view, so it sees the very first message.
+      await AssistantMount.watchAgents(booted.trace);
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
@@ -95,7 +96,15 @@ export class AssistantMount {
     if (!trace || !document.querySelector("#activity-graph")) {
       return;
     }
-    const [{ AgentActivity }, { VENUES }] = await Promise.all([import("./js/agent-activity.js"), import("./js/planner-data.js")]);
+    let AgentActivity;
+    let VENUES;
+    try {
+      [{ AgentActivity }, { VENUES }] = await Promise.all([import("./js/agent-activity.js"), import("./js/planner-data.js")]);
+    } catch (error) {
+      // The chat must still work without the agents view.
+      console.error("Agents at work could not load", error);
+      return;
+    }
     const venueTools = Object.fromEntries(VENUES.map((venue) => [venue.assistant, venue.id]));
     AssistantMount.activity = new AgentActivity(trace, { venueTools });
     // The badge says which model really answered, from each finished model call.

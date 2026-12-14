@@ -6,9 +6,6 @@ name: live-check
 on:
   page_build:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - ".github/workflows/live-check.yml"
 
 permissions:
   contents: read
