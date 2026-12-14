@@ -18,6 +18,7 @@ export const VENUES = [
     page: "venues/tidemark-museum/index.html",
     network: "venues/tidemark-museum/tidemark_museum",
     assistant: "access_day_venues_tidemark_museum_tidemark_museum",
+    facts: "venues/tidemark-museum/access-facts.json",
   },
   {
     id: "kettlewick_cafe",
@@ -27,6 +28,9 @@ export const VENUES = [
     page: "venues/kettlewick-cafe/index.html",
     network: "venues/kettlewick-cafe/kettlewick_cafe",
     assistant: "access_day_venues_kettlewick_cafe_kettlewick_cafe",
+    facts: "venues/kettlewick-cafe/access-facts.json",
+    // A seated meal stop: the planner offers it for lunch and counts it as a rest.
+    meal: true,
   },
   {
     id: "fernbrook_gardens",
@@ -36,6 +40,7 @@ export const VENUES = [
     page: "venues/fernbrook-gardens/index.html",
     network: "venues/fernbrook-gardens/fernbrook_gardens",
     assistant: "access_day_venues_fernbrook_gardens_fernbrook_gardens",
+    facts: "venues/fernbrook-gardens/access-facts.json",
   },
 ];
 
@@ -61,7 +66,9 @@ export const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "sa
 
 /**
  * Step-free routes between venues: minutes by wheelchair or slow walk, and how.
- * Keyed by both venue ids in alphabetical order, joined with "|".
+ * Keyed by both venue ids in alphabetical order, joined with "|". "alternatives" lists
+ * other published ways, each with why it is not the first choice. A time the planner
+ * does not know is null, never guessed.
  */
 export const ROUTES = {
   "kettlewick_cafe|tidemark_museum": {
@@ -71,6 +78,9 @@ export const ROUTES = {
   "fernbrook_gardens|kettlewick_cafe": {
     minutes: 15,
     how: "Low-floor 12 bus from Mill Lane to Fernbrook Gate (8 minutes, every 20 minutes). The walking route has a steep hill.",
+    alternatives: [
+      { how: "Walk up Fernbrook Hill.", minutes: null, stepFree: false, caveat: "Steep hill: not step-free, and tiring on a low-energy day." },
+    ],
   },
   "fernbrook_gardens|tidemark_museum": {
     minutes: 18,

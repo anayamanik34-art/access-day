@@ -23,6 +23,67 @@ class SiteActions {
     actions.register(SiteActions.getDirectoryAction());
     actions.register(SiteActions.checkDayAction());
     actions.register(SiteActions.setDisplayAction());
+    actions.register(SiteActions.assessVenuesAction());
+    actions.register(SiteActions.replanDayAction());
+  }
+
+  /**
+   * How each venue fits a visitor's needs on a day, from the venues' own published Open
+   * Access Facts. Public: the bridge shares it with every site, with day and needs given.
+   */
+  static assessVenuesAction(extra = {}) {
+    return {
+      name: "assess_venues",
+      description: "Read how each Larkhaven venue fits access needs on a day, from each venue's own published Open Access Facts. Gives each venue and each need a status: suitable, conditional, unsuitable or unknown (the venue publishes nothing on it), with a reason, any advice and the venue's own words as evidence. Leave out day and needs to use the visitor's saved plan. Changes nothing.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          day: { type: "string", enum: DAYS, description: "The day of the visit." },
+          needs: { type: "array", items: { type: "string", enum: Planner.needIds() }, description: "The access needs to check." },
+        },
+      },
+      execute: async (args = {}) => {
+        await Planner.loadFacts();
+        const plan = App?.page;
+        const day = args.day ?? plan?.day ?? null;
+        const needs = args.needs ?? plan?.needs ?? [];
+        return {
+          day: day,
+          needs: needs,
+          venues: Planner.assess(day, needs, true),
+          statuses: "suitable: the published facts show the need is met. conditional: met with a limit or step to take, named in the reason. unsuitable: the published facts show it is not met, or the venue is closed. unknown: the venue publishes nothing on it; ask before going.",
+        };
+      },
+      ...extra,
+    };
+  }
+
+  /**
+   * Plan or replan the day for the visitor's energy, needs and preferences.
+   */
+  static replanDayAction() {
+    return {
+      name: "replan_day",
+      description: "Call it to build the day, or when the visitor says they are tired, need a break, or their needs or preferences change. Plans the saved day around the saved needs from each venue's published facts: skips unsuitable venues, uses published quiet times, avoids published busy times, leaves step-free travel time, shortens visits and adds rest breaks at each venue's published rest spot for the visitor's energy. With from, keeps the day before that time and replans the rest. Replaces the itinerary on the page; the visitor can undo it there. Returns the new itinerary, what changed and why, and the venues left out with reasons.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          energy: { type: "string", enum: ["full", "some", "low"], description: "How much energy the visitor has: full, some or low. Leave out to keep the last one." },
+          from: { type: "string", minLength: 5, maxLength: 5, description: "Replan from this time, 24-hour HH:MM, keeping the day before it. Leave out to plan the whole day." },
+          break_now: { type: "boolean", description: "True when the visitor needs a rest break now." },
+          lunch: { type: "boolean", description: "False when the visitor does not want a lunch stop." },
+          venues: { type: "array", items: { type: "string", enum: Planner.venueIds() }, description: "Only these venues, when the visitor names them." },
+        },
+      },
+      execute: async (args = {}) => {
+        await Planner.loadFacts();
+        return App.page.replan({ energy: args.energy, from: args.from, breakNow: args.break_now, lunch: args.lunch, venues: args.venues });
+      },
+    };
   }
 
   /**

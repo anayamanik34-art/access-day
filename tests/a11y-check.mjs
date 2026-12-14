@@ -4,7 +4,9 @@
 // violation axe can find. It checks each page in the states a visitor sees:
 //   1. first visit, with no AI key (the settings panel is open);
 //   2. with a key set and every section opened (the chat is showing);
-//   3. on a 320 px wide screen, where nothing may scroll sideways (WCAG 1.4.10 Reflow).
+//   3. on a 320 px wide screen, where nothing may scroll sideways (WCAG 1.4.10 Reflow);
+//   4. the planner with a planned and replanned day (badges, evidence, rest breaks, what
+//      changed), with every section open, in standard and high contrast, and at 320 px.
 //
 // It needs a local copy running (node scripts/serve-local.mjs ...). No real AI key is used.
 //
@@ -18,6 +20,7 @@ const PAGES = {
   "tidemark-museum": "venues/tidemark-museum/",
   "kettlewick-cafe": "venues/kettlewick-cafe/",
   "fernbrook-gardens": "venues/fernbrook-gardens/",
+  "venue onboarding studio": "join.html",
 };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const TEST_PROFILE = {
@@ -85,6 +88,43 @@ for (const [name, path] of Object.entries(PAGES)) {
   await page.close();
 }
 await narrow.close();
+
+/**
+ * Plan a day on the planner page with its own controls, then replan it with a break.
+ */
+async function planned(context) {
+  const page = await open(context, "");
+  await page.click("#visit-details summary");
+  await page.selectOption("#visit-day", "tuesday");
+  for (const need of ["wheelchair", "sensory", "needs_rest", "changing_room"]) {
+    await page.check(`input[name=need][value=${need}]`);
+  }
+  await page.click("#visit-form button[type=submit]");
+  await page.waitForFunction(() => document.querySelector("#matrix table"));
+  await page.click("#plan-day");
+  await page.waitForSelector("#itinerary .stop");
+  await page.click("#during-day summary");
+  await page.fill("#now-time", "11:00");
+  await page.click("#break-now");
+  await page.evaluate(() => document.querySelectorAll("details").forEach((details) => { details.open = true; }));
+  return page;
+}
+
+// 4. A planned day, in standard and high contrast, and at 320 px.
+const planning = await browser.newContext({ reducedMotion: "reduce" });
+const plannedPage = await planned(planning);
+problems.push(...await axe(plannedPage, "planner, planned day, all sections open"));
+await plannedPage.evaluate(() => { document.documentElement.dataset.contrast = "high"; });
+problems.push(...await axe(plannedPage, "planner, planned day, high contrast"));
+await planning.close();
+const planningNarrow = await browser.newContext({ viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
+const narrowPlanned = await planned(planningNarrow);
+const narrowOverflow = await narrowPlanned.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+if (narrowOverflow > 1) {
+  problems.push(`planner, planned day, 320 px wide: the page scrolls sideways by ${narrowOverflow} px (WCAG 1.4.10 Reflow).`);
+}
+problems.push(...await axe(narrowPlanned, "planner, planned day, 320 px wide"));
+await planningNarrow.close();
 await browser.close();
 
 if (problems.length) {
@@ -92,4 +132,4 @@ if (problems.length) {
   console.log(`\nAccessibility check FAILED with ${problems.length} problem(s).`);
   process.exit(1);
 }
-console.log(`Accessibility check passed: ${Object.keys(PAGES).length} pages, 3 states each, WCAG 2.2 A and AA rules.`);
+console.log(`Accessibility check passed: ${Object.keys(PAGES).length} pages in 3 states each, plus a planned day in 3 more, WCAG 2.2 A and AA rules.`);

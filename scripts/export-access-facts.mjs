@@ -42,6 +42,8 @@ export function toAccessFacts(data, folder) {
     topics: data.topics,
     known_barriers: data.barriers,
     cannot_do_here: data.cannotDo,
+    features: data.features,
+    time_windows: data.timeWindows,
   };
 }
 

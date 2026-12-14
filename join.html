@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Bring your venue onto the open agentic web: write your Open Access Facts in the browser, see how disabled visitors will see your venue, and get the files to publish your own access agent.">
+    <title>Add your venue · Access Day onboarding studio</title>
+    <link rel="icon" href="shared/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="join.css">
+    <script type="module" src="shared/display-prefs.js"></script>
+    <script type="module" src="js/join.js"></script>
+  </head>
+  <body class="join">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Access <span>Day</span></a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Planner</a>
+        <a href="#studio">Studio</a>
+        <a href="#publish">Publish your agent</a>
+        <a href="#join">Join the network</a>
+      </nav>
+      <div id="display-controls" class="display-controls"></div>
+    </header>
+    <main id="main">
+      <section class="intro" aria-labelledby="join-heading">
+        <p class="eyebrow">For venues and developers</p>
+        <h1 id="join-heading">Bring your venue onto the open agentic web</h1>
+        <p class="lead">Disabled visitors spend hours checking whether a place will work for them. Publish your access facts once, in a form people, pages and AI agents can all read, and every agentic planner can answer from your own words.</p>
+        <ol class="steps join-steps" aria-label="Four steps">
+          <li><span class="step-number" aria-hidden="true">1</span><h2 class="step-title">Write your facts</h2><p>Plain sentences, in your words, by topic. Name your barriers up front.</p></li>
+          <li><span class="step-number" aria-hidden="true">2</span><h2 class="step-title">Point to the proof</h2><p>Mark features such as a step-free entrance, each tied to the sentence that proves it.</p></li>
+          <li><span class="step-number" aria-hidden="true">3</span><h2 class="step-title">Publish your agent</h2><p>Your own access agent network answers only from your file.</p></li>
+          <li><span class="step-number" aria-hidden="true">4</span><h2 class="step-title">Join a network</h2><p>Planners like Access Day call your agent, with the visitor's consent.</p></li>
+        </ol>
+        <p class="note">Everything on this page runs in your browser. Nothing you type is sent anywhere.</p>
+      </section>
+
+      <section id="studio" aria-labelledby="studio-heading">
+        <h2 id="studio-heading">Open Access Facts studio</h2>
+        <div class="studio">
+          <div class="studio-editor panel">
+            <div class="load-row" role="group" aria-label="Start from">
+              <button type="button" class="secondary small" data-load="tools/access-facts/examples/access-facts.example.json">Start from the example</button>
+              <button type="button" class="secondary small" data-load="venues/tidemark-museum/access-facts.json">Tidemark Museum</button>
+              <button type="button" class="secondary small" data-load="venues/kettlewick-cafe/access-facts.json">Kettlewick Café</button>
+              <button type="button" class="secondary small" data-load="venues/fernbrook-gardens/access-facts.json">Fernbrook Gardens</button>
+            </div>
+            <form id="url-form" class="url-form">
+              <label for="facts-url">Or load a published file by its address</label>
+              <div class="url-row">
+                <input id="facts-url" type="url" placeholder="https://your-venue.example/access-facts.json" autocomplete="url">
+                <button type="submit" class="secondary">Load</button>
+              </div>
+            </form>
+            <label for="facts-json">Your access-facts.json</label>
+            <p id="facts-help" class="note">Edit the JSON here. The checks and preview update as you type.</p>
+            <textarea id="facts-json" rows="26" spellcheck="false" aria-describedby="facts-help"></textarea>
+            <p class="studio-actions">
+              <button type="button" id="download-facts">Download access-facts.json</button>
+              <button type="button" id="copy-facts" class="secondary">Copy</button>
+            </p>
+            <p id="studio-status" role="status" class="plan-status"></p>
+          </div>
+          <div class="studio-results">
+            <section class="panel" aria-labelledby="check-heading">
+              <h3 id="check-heading">Checks</h3>
+              <div id="check-results" aria-live="polite"></div>
+            </section>
+            <section class="panel" aria-labelledby="coverage-heading">
+              <h3 id="coverage-heading">Evidence coverage</h3>
+              <div id="coverage"></div>
+            </section>
+            <section class="panel" aria-labelledby="preview-heading">
+              <h3 id="preview-heading">How visitors will see you</h3>
+              <label for="preview-day">On</label>
+              <select id="preview-day"></select>
+              <div id="preview"></div>
+            </section>
+          </div>
+        </div>
+        <details class="vocab">
+          <summary>The feature vocabulary (Open Access Facts 0.2)</summary>
+          <dl id="vocab"></dl>
+          <p>Write each as <code>"feature_id": {"value": true, "evidence": ["entrance.0"]}</code>. Evidence names the published sentence: <code>topic.index</code>, <code>known_barriers.index</code>, <code>venue.quiet_times</code> or <code>venue.opening_hours</code>. A feature you leave out is shown as Unknown, never as yes.</p>
+        </details>
+      </section>
+
+      <section id="publish" aria-labelledby="publish-heading">
+        <h2 id="publish-heading">Publish your own access agent</h2>
+        <p>These files are filled in from your facts. Put them next to your <code>access-facts.json</code>, then build with the official <a href="https://github.com/cognizant-ai-labs/agentic-web">agentify-website</a> skill.</p>
+        <div class="how-grid">
+          <div class="how-card">
+            <h3><code id="hocon-name">access_assistant.hocon</code></h3>
+            <pre tabindex="0" id="hocon-out"></pre>
+            <button type="button" class="secondary small" data-copy="hocon-out">Copy</button>
+          </div>
+          <div class="how-card">
+            <h3><code>site-actions.js</code></h3>
+            <pre tabindex="0" id="actions-out"></pre>
+            <button type="button" class="secondary small" data-copy="actions-out">Copy</button>
+            <h3>Then build and check</h3>
+            <pre tabindex="0" id="build-out"></pre>
+            <button type="button" class="secondary small" data-copy="build-out">Copy</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="join" aria-labelledby="joinnet-heading">
+        <h2 id="joinnet-heading">Join the Access Day network</h2>
+        <ol class="how">
+          <li>Publish your site, <code>access-facts.json</code> and agent network on <code>https</code>, with <code>Access-Control-Allow-Origin: *</code> on the public files (GitHub Pages does this already).</li>
+          <li>Check it from the command line: <code>node tools/access-facts/join-check.mjs https://your-venue.example/</code>. It validates your facts, follows every evidence pointer, and checks your manifest, network and CORS headers.</li>
+          <li>Open a pull request on <a href="https://github.com/anayamanik34-art/access-day">the Access Day repository</a> that adds your venue to <code>js/planner-data.js</code>, and your network address to the planner's <code>tools</code>, <code>link_labels</code> and <code>allowed_peers</code>. The checks on every pull request rebuild the network and run the spec linter.</li>
+          <li>From then on, the planner asks your agent, with the visitor's consent, and rates you from your own published words.</li>
+        </ol>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p>Open Access Facts and these tools are open source under the MIT license: <a href="https://github.com/anayamanik34-art/access-day/tree/main/tools/access-facts">tools/access-facts</a>. Larkhaven and its venues are fictional.</p>
+    </footer>
+  </body>
+</html>

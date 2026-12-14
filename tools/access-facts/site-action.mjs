@@ -8,7 +8,8 @@
 //
 // and list "get_access_facts" in agent-manifest.json under actions.agentTools. The agent
 // then calls website_get_access_facts. It only reads, so the runtime asks no confirmation.
-import { TOPICS, validateAccessFacts } from "./validate.mjs";
+import { TOPICS, DAYS, validateAccessFacts } from "./validate.mjs";
+import { assessVenue, KNOWN_NEEDS } from "./assess.mjs";
 
 /**
  * Build the action definition.
@@ -35,7 +36,7 @@ export function accessFactsAction({ url, doc, fetchImpl } = {}) {
   };
   return {
     name: "get_access_facts",
-    description: "Read this venue's published access facts (Open Access Facts 0.1): opening hours, quiet times, each access topic, known barriers, what the venue cannot do, and the date the facts were last checked. Pass topics to read only some. Changes nothing. Call it before answering any access question.",
+    description: "Read this venue's published access facts (Open Access Facts): opening hours, quiet times, each access topic, known barriers, what the venue cannot do, and the date the facts were last checked. Pass topics to read only some. Pass needs (and a day) to also get a rating per need: suitable, conditional, unsuitable or unknown, each with the venue's own words as evidence. Changes nothing. Call it before answering any access question.",
     effect: "read",
     inputSchema: {
       type: "object",
@@ -46,6 +47,12 @@ export function accessFactsAction({ url, doc, fetchImpl } = {}) {
           items: { type: "string", enum: TOPICS },
           description: "Only these topics. Leave out to read all of them.",
         },
+        needs: {
+          type: "array",
+          items: { type: "string", enum: KNOWN_NEEDS },
+          description: "Access needs to rate the venue for, from its published features.",
+        },
+        day: { type: "string", enum: DAYS, description: "The day of the visit, for opening hours and quiet or busy times." },
       },
     },
     execute: async (args = {}) => {
@@ -55,10 +62,14 @@ export function accessFactsAction({ url, doc, fetchImpl } = {}) {
         // Fail closed (spec 5): never hand the agent facts that do not validate.
         return { ok: false, reason: `The published access facts are not valid: ${check.errors[0].path} ${check.errors[0].message}` };
       }
+      let ratings;
+      if (Array.isArray(args.needs) && args.needs.length) {
+        ratings = assessVenue(facts, { needs: args.needs, day: args.day || null });
+      }
       if (Array.isArray(args.topics) && args.topics.length) {
         facts.topics = Object.fromEntries(args.topics.filter((key) => key in facts.topics).map((key) => [key, facts.topics[key]]));
       }
-      return { ok: true, ...facts };
+      return ratings ? { ok: true, ...facts, ratings } : { ok: true, ...facts };
     },
   };
 }

@@ -4,6 +4,8 @@
 // both follow one set of rules. index.html loads this module, and site-actions.js
 // imports it by the same URL, so they share one Planner.
 import { VENUES, NEEDS, DAYS, ROUTES } from "./planner-data.js";
+import { assessVenue, STATUS_INFO, NEED_NAMES } from "../tools/access-facts/assess.mjs";
+import { planDay, ENERGY } from "./replanner.js";
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -20,6 +22,175 @@ export class Planner {
     this.nextStopNumber = 1;
     this.version = 0;
     this.lastMessage = "";
+    // How the visitor feels today, which shapes visit lengths and rest breaks.
+    this.comfort = { energy: "full", lunch: true };
+    // The last replan: what changed and why, and the plan before it, for Undo.
+    this.lastReplan = null;
+    this.undoSnapshot = null;
+  }
+
+  // --- Venues' published Open Access Facts --------------------------------------------
+
+  /**
+   * Load every venue's published access-facts.json once. The planner reads the venue's
+   * own published file, never a copy, so the badges always match the venue's page.
+   *
+   * :return: A map of venue id to its document (or null when it could not be read).
+   */
+  static loadFacts() {
+    if (!Planner.factsPromise) {
+      Planner.factsPromise = Promise.all(VENUES.map(async (venue) => {
+        const url = new URL(venue.facts, Planner.siteBase());
+        try {
+          let text;
+          if (url.protocol === "file:") {
+            const { readFile } = await import("node:fs/promises");
+            text = await readFile(url, "utf8");
+          } else {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            text = await response.text();
+          }
+          return [venue.id, JSON.parse(text)];
+        } catch (error) {
+          console.error(`Could not read ${venue.name}'s access facts`, error);
+          return [venue.id, null];
+        }
+      })).then((entries) => {
+        Planner.facts = Object.fromEntries(entries);
+        return Planner.facts;
+      });
+    }
+    return Planner.factsPromise;
+  }
+
+  /**
+   * Assess each venue for the given needs and day, from its published facts.
+   *
+   * :param day: A day id, or null.
+   * :param needs: Need ids.
+   * :param withEvidence: Include the venue's quoted words for each verdict.
+   * :return: A list, one per venue, in directory order.
+   */
+  static assess(day, needs, withEvidence = true) {
+    return VENUES.map((venue) => {
+      const doc = Planner.facts?.[venue.id];
+      if (!doc) {
+        return { venueId: venue.id, name: venue.name, status: "unknown", label: "Unknown", summary: "This venue's published access facts could not be read just now.", needs: {} };
+      }
+      const result = assessVenue(doc, { needs, day });
+      const out = {
+        venueId: venue.id,
+        name: venue.name,
+        status: result.status,
+        label: STATUS_INFO[result.status].label,
+        summary: result.summary,
+        open: result.open,
+        hours: result.hours,
+        facts_last_checked: result.lastChecked,
+        facts_url: new URL(venue.facts, Planner.siteBase()).href,
+        needs: {},
+      };
+      for (const [need, verdict] of Object.entries(result.needs)) {
+        out.needs[need] = { status: verdict.status, label: STATUS_INFO[verdict.status].label, reason: verdict.reason };
+        if (withEvidence) {
+          out.needs[need].evidence = verdict.evidence.map((item) => `${item.title}: ${item.text}`);
+        }
+        if (verdict.advice) {
+          out.needs[need].advice = verdict.advice;
+        }
+      }
+      return out;
+    });
+  }
+
+  /**
+   * The assessment for this visitor's day and needs.
+   */
+  assessments(withEvidence = true) {
+    return Planner.assess(this.day, this.needs, withEvidence);
+  }
+
+  /**
+   * Plan or replan the day around the visitor's needs, energy and preferences, and show
+   * what changed and why. The visitor can undo it.
+   *
+   * :param args: {energy, from, breakNow, lunch, venues}. from is "HH:MM" to keep the
+   *   day so far and replan the rest; leave it out to plan the whole day.
+   * :return: {ok, itinerary, changes, skipped, notes, version} or {ok: false, reason}.
+   */
+  replan(args = {}) {
+    if (!this.day) {
+      return { ok: false, reason: "Choose the day of the visit first.", field: "day" };
+    }
+    if (!Planner.facts) {
+      return { ok: false, reason: "The venues' access facts are still loading. Try again in a moment.", field: "facts" };
+    }
+    if (args.energy !== undefined && !ENERGY[args.energy]) {
+      return { ok: false, reason: `Energy must be one of: ${Object.keys(ENERGY).join(", ")}.`, field: "energy" };
+    }
+    if (args.from !== undefined && args.from !== null && !TIME.test(args.from)) {
+      return { ok: false, reason: "Give the time to replan from as HH:MM, such as 11:30.", field: "from" };
+    }
+    if (args.venues && args.venues.some((id) => !Planner.venueIds().includes(id))) {
+      return { ok: false, reason: `Choose from the planner's venues: ${Planner.venueIds().join(", ")}.`, field: "venues" };
+    }
+    const snapshot = { stops: structuredClone(this.stops), comfort: { ...this.comfort } };
+    if (args.energy) this.comfort.energy = args.energy;
+    if (typeof args.lunch === "boolean") this.comfort.lunch = args.lunch;
+    const result = planDay({
+      venues: VENUES.map((venue) => ({ ...venue, doc: Planner.facts[venue.id] })).filter((venue) => venue.doc),
+      routes: ROUTES,
+      day: this.day,
+      needs: this.needs,
+      energy: this.comfort.energy,
+      lunch: this.comfort.lunch,
+      from: args.from || null,
+      breakNow: Boolean(args.breakNow),
+      current: this.stops,
+      only: args.venues || null,
+    });
+    if (!result.ok) {
+      return result;
+    }
+    this.undoSnapshot = snapshot;
+    this.stops = result.stops.map((stop) => {
+      if (stop.id) return stop;
+      const id = `stop-${this.nextStopNumber}`;
+      this.nextStopNumber += 1;
+      return { ...stop, id };
+    });
+    this.version += 1;
+    this.lastReplan = { reason: args.reason || null, changes: result.changes, skipped: result.skipped, notes: result.notes, energy: result.energy, at: args.from || null };
+    this.lastMessage = result.changes.length ? `Replanned: ${result.changes.length} change${result.changes.length === 1 ? "" : "s"}.` : "Replanned: the day already fits.";
+    this.render();
+    return {
+      ok: true,
+      itinerary: structuredClone(this.stops),
+      changes: result.changes.map((change) => change.text),
+      skipped: result.skipped,
+      notes: result.notes,
+      energy: ENERGY[result.energy].label,
+      warnings: this.travelWarnings(),
+      version: this.version,
+    };
+  }
+
+  /**
+   * Put back the plan from before the last replan.
+   */
+  undoReplan() {
+    if (!this.undoSnapshot) {
+      return { ok: false, reason: "There is nothing to undo." };
+    }
+    this.stops = this.undoSnapshot.stops;
+    this.comfort = this.undoSnapshot.comfort;
+    this.undoSnapshot = null;
+    this.lastReplan = null;
+    this.version += 1;
+    this.lastMessage = "Undone: your plan is back as it was.";
+    this.render();
+    return { ok: true, itinerary: structuredClone(this.stops), version: this.version };
   }
 
   /**
@@ -90,6 +261,9 @@ export class Planner {
       itinerary: this.stops,
       travel: Planner.legs(this.stops),
       warnings: this.travelWarnings(),
+      comfort: { energy: this.comfort.energy, energy_label: ENERGY[this.comfort.energy].label, lunch: this.comfort.lunch },
+      last_replan: this.lastReplan ? { changes: this.lastReplan.changes.map((change) => change.text), skipped: this.lastReplan.skipped } : null,
+      suitability: Planner.facts ? this.assessments(false) : "loading",
       version: this.version,
       ...Planner.directory(),
     });
@@ -115,11 +289,17 @@ export class Planner {
     if (notes.length > 300) {
       return { ok: false, reason: "Keep the notes under 300 characters.", field: "notes" };
     }
+    const changed = day !== this.day || [...new Set(needs)].sort().join() !== [...this.needs].sort().join();
     this.day = day;
     this.needs = [...new Set(needs)];
     this.notes = notes;
     this.version += 1;
     this.lastMessage = "Visit details saved.";
+    // Needs or the day changed with a plan in place: replan it, and say what changed.
+    if (changed && this.stops.length && this.day && Planner.facts) {
+      const replanned = this.replan({ reason: "Your day or access needs changed." });
+      return { ok: true, visit: { day: this.day, needs: this.needs, notes: this.notes }, replanned: { changes: replanned.changes, skipped: replanned.skipped }, version: this.version };
+    }
     this.render();
     return { ok: true, visit: { day: this.day, needs: this.needs, notes: this.notes }, version: this.version };
   }
@@ -142,6 +322,7 @@ export class Planner {
       start: args.start,
       end: args.end,
       accessSummary: (args.accessSummary || "").trim(),
+      breaks: [],
     };
     this.nextStopNumber += 1;
     this.stops.push(stop);
@@ -365,6 +546,9 @@ export class Planner {
       if (stop.accessSummary) {
         lines.push(`   ${stop.accessSummary}`);
       }
+      for (const rest of stop.breaks || []) {
+        lines.push(`   Rest break ${rest.start}–${rest.end}: ${rest.where}`);
+      }
       lines.push(`   ${new URL(VENUES.find((venue) => venue.id === stop.venueId).page, Planner.siteBase()).href}`);
     }
     if (!this.stops.length) {
@@ -394,6 +578,9 @@ export class Planner {
       const details = [];
       if (stop.accessSummary) {
         details.push(stop.accessSummary);
+      }
+      for (const rest of stop.breaks || []) {
+        details.push(`Rest break ${rest.start}–${rest.end}: ${rest.where}`);
       }
       const next = legs.find((leg) => leg.from === stop.venueId && this.stops[index + 1]?.venueId === leg.to);
       if (next) {
@@ -451,6 +638,49 @@ export class Planner {
   // --- Page rendering ---------------------------------------------------------------
 
   /**
+   * Make an element with attributes and children. Text children are added as text, never
+   * as HTML, so no venue or model text can inject markup.
+   */
+  static el(tag, attrs = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (value === undefined || value === null || value === false) continue;
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else node.setAttribute(key, value === true ? "" : value);
+    }
+    for (const child of children.flat()) {
+      if (child === null || child === undefined || child === false) continue;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+
+  /**
+   * A status badge. The icon is decoration; the word carries the meaning, so it never
+   * relies on colour alone.
+   */
+  static badge(status, { small = false, prefix = "" } = {}) {
+    const info = STATUS_INFO[status] || STATUS_INFO.unknown;
+    return Planner.el("span", { class: `badge badge-${status}${small ? " badge-small" : ""}` },
+      Planner.el("span", { class: "badge-icon", "aria-hidden": "true", text: info.icon }),
+      `${prefix}${info.label}`);
+  }
+
+  /**
+   * The venue's own words behind a verdict, as a short list of quotes.
+   */
+  static evidenceList(evidence) {
+    if (!evidence?.length) {
+      return Planner.el("p", { class: "evidence-none", text: "The venue publishes nothing on this." });
+    }
+    return Planner.el("ul", { class: "evidence" }, evidence.map((item) => {
+      const [title, ...rest] = item.split(": ");
+      return Planner.el("li", {}, Planner.el("span", { class: "evidence-topic", text: `${title}: ` }), Planner.el("q", { text: rest.join(": ") }));
+    }));
+  }
+
+  /**
    * Draw the plan into the page, when there is one.
    */
   render() {
@@ -466,6 +696,14 @@ export class Planner {
     if (document.activeElement !== notes) {
       notes.value = this.notes;
     }
+    for (const radio of document.querySelectorAll("input[name=energy]")) {
+      radio.checked = radio.value === this.comfort.energy;
+    }
+    document.querySelector("#comfort-lunch").checked = this.comfort.lunch;
+    document.querySelector("#plan-day").textContent = this.stops.length ? "Replan my day" : "Plan my day";
+    const assessed = Planner.facts ? this.assessments() : null;
+    const byVenue = new Map((assessed || []).map((item) => [item.venueId, item]));
+
     const list = document.querySelector("#itinerary");
     const before = new Set([...list.querySelectorAll(".stop")].map((item) => item.dataset.stopId));
     list.replaceChildren();
@@ -477,7 +715,7 @@ export class Planner {
       if (leg) {
         list.append(Planner.legItem(leg));
       }
-      const item = this.stopItem(stop);
+      const item = this.stopItem(stop, byVenue.get(stop.venueId));
       if (this.rendered && !before.has(stop.id)) {
         item.classList.add("stop-new");
       }
@@ -487,79 +725,173 @@ export class Planner {
     document.querySelector("#itinerary-empty").hidden = this.stops.length > 0;
     document.querySelector("#plan-actions").hidden = this.stops.length === 0;
     const warnings = document.querySelector("#itinerary-warnings");
-    warnings.replaceChildren(...this.travelWarnings().map((text) => {
-      const li = document.createElement("li");
-      li.textContent = text;
-      return li;
-    }));
+    warnings.replaceChildren(...this.travelWarnings().map((text) => Planner.el("li", { text })));
     document.querySelector("#plan-status").textContent = this.lastMessage;
+    this.renderChanges();
+    this.renderSummary();
+    this.renderMatrix(assessed);
+  }
+
+  /**
+   * The day, the needs and the energy, above the plan.
+   */
+  renderSummary() {
     const summary = document.querySelector("#plan-summary");
-    const needLabels = NEEDS.filter((need) => this.needs.includes(need.id)).map((need) => need.short);
     summary.replaceChildren();
-    if (this.day) {
-      const day = document.createElement("strong");
-      day.textContent = Planner.dayName(this.day);
-      summary.append(day);
-      if (needLabels.length) {
-        const chips = document.createElement("ul");
-        chips.className = "need-chips";
-        chips.setAttribute("aria-label", "Planned around");
-        for (const label of needLabels) {
-          const chip = document.createElement("li");
-          chip.textContent = label;
-          chips.append(chip);
-        }
-        summary.append(chips);
-      }
-    } else {
+    if (!this.day) {
       summary.textContent = "Choose a day to start.";
+      return;
+    }
+    const needLabels = NEEDS.filter((need) => this.needs.includes(need.id)).map((need) => need.short);
+    summary.append(Planner.el("strong", { text: Planner.dayName(this.day) }), " · ", Planner.el("span", { text: ENERGY[this.comfort.energy].label }));
+    if (needLabels.length) {
+      summary.append(Planner.el("ul", { class: "need-chips", "aria-label": "Planned around" }, needLabels.map((label) => Planner.el("li", { text: label }))));
+    } else {
+      summary.append(Planner.el("p", { class: "note", text: "No access needs chosen yet. Open \"Your day and needs\" below." }));
     }
   }
 
   /**
-   * Build one travel step between two stops.
+   * What the last replan changed, and why, with Undo.
+   */
+  renderChanges() {
+    const box = document.querySelector("#replan-changes");
+    const replan = this.lastReplan;
+    box.hidden = !replan;
+    if (!replan) {
+      return;
+    }
+    const changes = document.querySelector("#changes-list");
+    const items = [];
+    if (replan.reason) items.push(Planner.el("li", { class: "change-reason", text: replan.reason }));
+    for (const change of replan.changes) items.push(Planner.el("li", { class: `change change-${change.kind}`, text: change.text }));
+    for (const note of replan.notes) items.push(Planner.el("li", { class: "change", text: note }));
+    if (!replan.changes.length && !replan.notes.length) items.push(Planner.el("li", { text: "Nothing needed to change: the day already fits." }));
+    changes.replaceChildren(...items);
+    // Venues left out that no change above already explains.
+    const explained = replan.changes.filter((change) => change.kind === "removed").map((change) => change.text);
+    const skipped = replan.skipped.filter((item) => !explained.some((text) => text.includes(item.venueName)));
+    document.querySelector("#skipped-list").replaceChildren(...skipped.map((item) => Planner.el("li", {},
+      item.status === "unsuitable" ? Planner.badge("unsuitable", { small: true }) : null, item.status === "unsuitable" ? " " : null,
+      Planner.el("strong", { text: `Left out ${item.venueName}` }), `: ${item.reason}`)));
+    document.querySelector("#undo-replan").hidden = !this.undoSnapshot;
+  }
+
+  /**
+   * The table of how each venue fits each need, and the venue cards' badges.
+   */
+  renderMatrix(assessed) {
+    const host = document.querySelector("#matrix");
+    if (!host) return;
+    if (!assessed) {
+      host.replaceChildren(Planner.el("p", { class: "note", text: "Reading each venue's published access facts…" }));
+      return;
+    }
+    const needs = NEEDS.filter((need) => this.needs.includes(need.id));
+    if (!needs.length && !this.day) {
+      host.replaceChildren(Planner.el("p", { class: "matrix-empty", text: "Choose a day and your access needs, in the chat or under Your plan, to see how each venue fits you." }));
+    } else {
+      const table = Planner.el("table", { class: "matrix" });
+      table.append(Planner.el("caption", { text: `How each venue fits${this.day ? ` on ${Planner.dayName(this.day)}` : ""}, from its published access facts` }));
+      table.append(Planner.el("thead", {}, Planner.el("tr", {},
+        Planner.el("th", { scope: "col", text: "Your need" }),
+        assessed.map((venue) => Planner.el("th", { scope: "col" }, Planner.el("a", { href: VENUES.find((item) => item.id === venue.venueId).page, text: venue.name }))))));
+      const body = Planner.el("tbody");
+      if (this.day) {
+        body.append(Planner.el("tr", {}, Planner.el("th", { scope: "row", text: `Open on ${Planner.dayName(this.day)}` }),
+          assessed.map((venue) => Planner.el("td", {}, venue.open
+            ? Planner.el("span", { class: "hours", text: `${venue.hours.open}–${venue.hours.close}` })
+            : Planner.badge("unsuitable", { small: true, prefix: "" }), venue.open ? null : Planner.el("span", { class: "cell-reason", text: " Closed" })))));
+      }
+      for (const need of needs) {
+        body.append(Planner.el("tr", {}, Planner.el("th", { scope: "row", text: NEED_NAMES[need.id] || need.short }),
+          assessed.map((venue) => {
+            const verdict = venue.needs[need.id];
+            if (!verdict) return Planner.el("td", { text: "—" });
+            return Planner.el("td", {}, Planner.badge(verdict.status, { small: true }),
+              Planner.el("details", { class: "cell-details" },
+                Planner.el("summary", {}, Planner.el("span", { text: verdict.reason }), Planner.el("span", { class: "visually-hidden", text: ` (${venue.name}, show the evidence)` })),
+                Planner.evidenceList(verdict.evidence),
+                verdict.advice ? Planner.el("p", { class: "advice", text: verdict.advice }) : null));
+          })));
+      }
+      if (needs.length) {
+        body.append(Planner.el("tr", { class: "overall" }, Planner.el("th", { scope: "row", text: "Overall" }),
+          assessed.map((venue) => Planner.el("td", {}, Planner.badge(venue.status)))));
+      }
+      table.append(body);
+      const scroller = Planner.el("div", { class: "matrix-scroll", tabindex: "0", role: "region", "aria-label": "How each venue fits your needs (scrolls sideways on small screens)" }, table);
+      const checked = assessed.map((venue) => `${venue.name} ${venue.facts_last_checked}`).join(", ");
+      host.replaceChildren(scroller, Planner.el("p", { class: "note", text: `Facts last checked by each venue: ${checked}.` }));
+    }
+    for (const venue of assessed) {
+      const slot = document.querySelector(`[data-venue-status="${venue.venueId}"]`);
+      if (!slot) continue;
+      slot.replaceChildren();
+      if (needs.length || (this.day && venue.open === false)) {
+        slot.append(Planner.badge(venue.status), Planner.el("span", { class: "venue-status-text", text: ` ${venue.summary}` }));
+      }
+    }
+  }
+
+  /**
+   * Build one travel step between two stops, with any other published ways.
    */
   static legItem(leg) {
-    const li = document.createElement("li");
-    li.className = leg.tight ? "leg leg-tight" : "leg";
-    const title = document.createElement("p");
-    title.className = "leg-time";
-    title.textContent = `Travel · about ${leg.minutes} min step-free${leg.tight ? ` · only ${leg.gap} min in the plan` : ""}`;
-    const how = document.createElement("p");
-    how.className = "leg-how";
-    how.textContent = leg.how;
-    li.append(title, how);
+    const route = ROUTES[[leg.from, leg.to].sort().join("|")] || {};
+    const li = Planner.el("li", { class: leg.tight ? "leg leg-tight" : "leg" },
+      Planner.el("p", { class: "leg-time", text: `Travel · about ${leg.minutes} min step-free${leg.tight ? ` · only ${leg.gap} min in the plan` : ""}` }),
+      Planner.el("p", { class: "leg-how", text: leg.how }));
+    for (const other of route.alternatives || []) {
+      li.append(Planner.el("p", { class: "leg-alt" },
+        Planner.el("span", { class: "leg-alt-label", text: "Other way: " }),
+        `${other.how} ${other.minutes ? `About ${other.minutes} min.` : "Time not published."} ${other.stepFree ? "Step-free." : "Not step-free."} ${other.caveat || ""}`));
+    }
     return li;
   }
 
   /**
-   * Build one itinerary entry with its remove button.
+   * Build one itinerary entry: time, status, needs, rest breaks, why and evidence.
    */
-  stopItem(stop) {
+  stopItem(stop, assessment) {
     const venue = VENUES.find((item) => item.id === stop.venueId);
-    const li = document.createElement("li");
-    li.className = `stop stop-${venue.id}`;
+    const status = assessment && (this.needs.length || assessment.open === false) ? assessment.status : null;
+    const li = Planner.el("li", { class: `stop stop-${venue.id}${status ? ` stop-status-${status}` : ""}`, "data-stop-id": stop.id });
     li.dataset.stopId = stop.id;
-    const time = document.createElement("p");
-    time.className = "stop-time";
-    time.textContent = `${stop.start} – ${stop.end}`;
-    const name = document.createElement("h4");
-    const link = document.createElement("a");
-    link.href = venue.page;
-    link.textContent = stop.venueName;
-    name.append(link);
-    li.append(time, name);
-    if (stop.accessSummary) {
-      const summary = document.createElement("p");
-      summary.className = "stop-summary";
-      summary.textContent = stop.accessSummary;
-      li.append(summary);
+    const head = Planner.el("div", { class: "stop-head" }, Planner.el("p", { class: "stop-time", text: `${stop.start} – ${stop.end}` }), status ? Planner.badge(status) : null);
+    li.append(head, Planner.el("h4", {}, Planner.el("a", { href: venue.page, text: stop.venueName })));
+    if (assessment && this.needs.length) {
+      li.append(Planner.el("ul", { class: "verdicts", "aria-label": `Your needs at ${stop.venueName}` },
+        Object.entries(assessment.needs).map(([need, verdict]) => Planner.el("li", {}, Planner.badge(verdict.status, { small: true }), " ",
+          Planner.el("strong", { text: `${NEED_NAMES[need] || need}: ` }), verdict.reason))));
     }
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "secondary small";
-    remove.textContent = "Remove";
-    remove.setAttribute("aria-label", `Remove ${stop.venueName} from the plan`);
+    if (assessment && assessment.open === false) {
+      li.append(Planner.el("p", { class: "stop-warning", text: assessment.summary }));
+    }
+    for (const rest of stop.breaks || []) {
+      li.append(Planner.el("div", { class: "rest" },
+        Planner.el("p", { class: "rest-time" }, Planner.el("span", { "aria-hidden": "true", text: "⏸ " }), `Rest break ${rest.start}–${rest.end}`),
+        Planner.el("p", { class: "rest-where" }, "Where: ", Planner.el("q", { text: rest.where }))));
+    }
+    if (stop.accessSummary && !stop.planned) {
+      li.append(Planner.el("p", { class: "stop-summary" }, Planner.el("span", { class: "said", text: "The venue's assistant said: " }), stop.accessSummary));
+    }
+    const why = stop.why || [];
+    const hasEvidence = assessment && Object.values(assessment.needs).some((verdict) => verdict.evidence?.length);
+    if (why.length || hasEvidence) {
+      const details = Planner.el("details", { class: "why" }, Planner.el("summary", { text: "Why, and the venue's own words" }));
+      if (why.length) {
+        details.append(Planner.el("ul", { class: "why-list" }, why.map((line) => Planner.el("li", { text: line }))));
+      }
+      if (hasEvidence) {
+        for (const [need, verdict] of Object.entries(assessment.needs)) {
+          details.append(Planner.el("p", { class: "evidence-need" }, Planner.el("strong", { text: NEED_NAMES[need] || need }), ` · ${STATUS_INFO[verdict.status].label}`), Planner.evidenceList(verdict.evidence));
+        }
+        details.append(Planner.el("p", { class: "note" }, `From ${stop.venueName}'s `, Planner.el("a", { href: assessment.facts_url, text: "published access facts" }), `, last checked ${assessment.facts_last_checked}.`));
+      }
+      li.append(details);
+    }
+    const remove = Planner.el("button", { type: "button", class: "secondary small", "aria-label": `Remove ${stop.venueName} from the plan`, text: "Remove" });
     remove.addEventListener("click", () => {
       this.removeStop(stop.id);
       document.querySelector("#plan-heading").focus();
@@ -581,14 +913,18 @@ export class Planner {
     }
     const needBox = document.querySelector("#need-options");
     for (const need of NEEDS) {
-      const label = document.createElement("label");
-      label.className = "check";
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.name = "need";
-      box.value = need.id;
-      label.append(box, ` ${need.label}`);
-      needBox.append(label);
+      const box = Planner.el("input", { type: "checkbox", name: "need", value: need.id });
+      needBox.append(Planner.el("label", { class: "check" }, box, ` ${need.label}`));
+    }
+    const energyBox = document.querySelector("#energy-options");
+    for (const [id, profile] of Object.entries(ENERGY)) {
+      const radio = Planner.el("input", { type: "radio", name: "energy", value: id, id: `energy-${id}` });
+      radio.addEventListener("change", () => this.changeEnergy(id));
+      energyBox.append(Planner.el("span", { class: "segment" }, radio, Planner.el("label", { for: `energy-${id}`, text: profile.label })));
+    }
+    const legend = document.querySelector("#status-legend");
+    for (const status of ["suitable", "conditional", "unsuitable", "unknown"]) {
+      legend.append(Planner.el("div", { class: "legend-row" }, Planner.el("dt", {}, Planner.badge(status)), Planner.el("dd", { text: STATUS_INFO[status].meaning })));
     }
     const venueSelect = document.querySelector("#stop-venue");
     const venueList = document.querySelector("#venue-list");
@@ -616,6 +952,27 @@ export class Planner {
       });
       Planner.report(result);
     });
+    document.querySelector("#comfort-lunch").addEventListener("change", (event) => {
+      this.comfort.lunch = event.target.checked;
+      if (this.stops.length) {
+        Planner.report(this.replan({ reason: event.target.checked ? "You asked for a seated lunch stop." : "You asked for no lunch stop." }));
+      }
+    });
+    document.querySelector("#plan-day").addEventListener("click", () => {
+      Planner.report(this.replan({ reason: this.stops.length ? "You asked to replan the day." : null }));
+    });
+    const nowTime = document.querySelector("#now-time");
+    document.querySelector("#break-now").addEventListener("click", () => {
+      Planner.report(this.replan({ from: nowTime.value || "11:00", breakNow: true, reason: `You asked for a break at ${nowTime.value || "11:00"}.` }));
+    });
+    document.querySelector("#tired-now").addEventListener("click", () => {
+      const lower = this.comfort.energy === "full" ? "some" : "low";
+      Planner.report(this.replan({ from: nowTime.value || "11:00", energy: lower, breakNow: true, reason: `You said you are tired at ${nowTime.value || "11:00"}: energy now "${ENERGY[lower].label.toLowerCase()}".` }));
+    });
+    document.querySelector("#undo-replan").addEventListener("click", () => {
+      this.undoReplan();
+      document.querySelector("#plan-heading").focus();
+    });
     document.querySelector("#clear-plan").addEventListener("click", () => this.clearStops());
     document.querySelector("#download-plan").addEventListener("click", () => this.downloadCalendar());
     document.querySelector("#copy-plan").addEventListener("click", () => this.copyText());
@@ -624,40 +981,37 @@ export class Planner {
       button.addEventListener("click", Planner.openSettings);
     }
     this.render();
+    Planner.loadFacts().then(() => this.render());
   }
 
   /**
-   * Build one venue card for the "Venues the planner can ask" list.
+   * Change the visitor's energy, and replan a day already planned.
+   */
+  changeEnergy(energy) {
+    if (!this.stops.length || !this.day) {
+      this.comfort.energy = energy;
+      this.lastMessage = `Energy set to "${ENERGY[energy].label.toLowerCase()}". Press Plan my day.`;
+      this.render();
+      return;
+    }
+    Planner.report(this.replan({ energy, reason: `You changed your energy to "${ENERGY[energy].label.toLowerCase()}".` }));
+  }
+
+  /**
+   * Build one venue card for the venues list.
    */
   static venueCard(venue) {
-    const li = document.createElement("li");
-    li.className = `venue-card venue-card-${venue.id}`;
-    const name = document.createElement("h3");
-    const link = document.createElement("a");
-    link.href = venue.page;
-    link.textContent = venue.name;
-    name.append(link);
-    const kind = document.createElement("p");
-    kind.textContent = venue.kind;
-    const area = document.createElement("p");
-    area.className = "note";
-    area.textContent = venue.area;
-    const links = document.createElement("p");
-    links.className = "venue-links";
-    const guide = document.createElement("a");
-    guide.href = `${venue.page}#access`;
-    guide.textContent = "Access guide";
-    guide.setAttribute("aria-label", `Access guide: ${venue.name}`);
-    const ask = document.createElement("a");
-    ask.href = `${venue.page}#assistant`;
-    ask.textContent = "Ask its assistant";
-    ask.setAttribute("aria-label", `Ask its assistant: ${venue.name}`);
-    const network = document.createElement("a");
-    network.href = `${venue.page.replace("index.html", "")}agent-manifest.json`;
-    network.textContent = "Agent manifest";
-    network.setAttribute("aria-label", `Agent manifest: ${venue.name}`);
-    links.append(guide, ask, network);
-    li.append(name, kind, area, links);
+    const li = Planner.el("li", { class: `venue-card venue-card-${venue.id}` });
+    li.append(
+      Planner.el("h3", {}, Planner.el("a", { href: venue.page, text: venue.name })),
+      Planner.el("p", { text: venue.kind }),
+      Planner.el("p", { class: "note", text: venue.area }),
+      Planner.el("p", { class: "venue-status", "data-venue-status": venue.id }),
+      Planner.el("p", { class: "venue-links" },
+        Planner.el("a", { href: `${venue.page}#access`, "aria-label": `Access guide: ${venue.name}`, text: "Access guide" }),
+        Planner.el("a", { href: `${venue.page}#assistant`, "aria-label": `Ask its assistant: ${venue.name}`, text: "Ask its assistant" }),
+        Planner.el("a", { href: venue.facts.replace(/^/, ""), "aria-label": `Open Access Facts: ${venue.name}`, text: "Access facts (JSON)" }),
+        Planner.el("a", { href: `${venue.page.replace("index.html", "")}agent-manifest.json`, "aria-label": `Agent manifest: ${venue.name}`, text: "Agent manifest" })));
     return li;
   }
 

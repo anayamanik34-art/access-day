@@ -1,39 +1,159 @@
 /* Access Day planner page. */
 @import url("shared/base.css");
 
-/* Start here: three steps under the headline. */
-.steps { list-style: none; padding: 0; margin: 24px 0 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.steps li { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 16px 16px 64px; }
-.steps p { margin: 4px 0 10px; }
-.step-title { font-size: 1.1rem; margin: 0; }
-.step-number { position: absolute; left: 16px; top: 16px; width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; display: grid; place-items: center; }
+/* --- Hero --------------------------------------------------------------------------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 40px 0 16px; }
+.hero h1 { font-size: clamp(2rem, 4.4vw, 3.1rem); letter-spacing: -0.02em; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 24px 0 8px; }
+.hero-plain { font-weight: 600; }
+.trust { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 0.95rem; }
+.trust li::before { content: "✓"; color: var(--ok-fg); font-weight: 800; margin-right: 6px; }
+.hero-card { background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow-lg); }
+.hero-card h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.status-legend { margin: 12px 0 0; display: grid; gap: 10px; }
+.legend-row { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; align-items: start; }
+.status-legend dt { margin: 0; }
+.status-legend dd { margin: 0; font-size: 0.92rem; color: var(--muted); }
 
-.planner-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; margin-top: 32px; }
+/* --- Steps --------------------------------------------------------------------------- */
+.steps { list-style: none; padding: 0; margin: 24px 0 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.steps li { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 18px 14px 66px; box-shadow: var(--shadow); }
+.steps p { margin: 4px 0 6px; }
+.step-title { font-size: 1.08rem; margin: 0; }
+.step-number { position: absolute; left: 18px; top: 18px; width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; display: grid; place-items: center; }
+
+/* --- Planner layout ------------------------------------------------------------------- */
+.planner-layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 28px; align-items: start; margin-top: 40px; }
 .planner-layout .assistant { margin-top: 0; }
 .planner-layout .assistant h2,
 .planner-layout .panel h2 { margin-top: 0; }
 .planner-layout .assistant-panels { grid-template-columns: 1fr; }
-.planner-layout [data-ns-slot="agents"] { max-height: 260px; overflow: auto; }
-#plan { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+#assistant-heading:focus { outline: none; }
+
+/* Which model answers: shown plainly, so a demo is never mistaken for AI. */
+.ai-mode { margin: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 700; border-radius: 999px; padding: 4px 14px; border: 2px solid currentColor; }
+.ai-mode::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.ai-mode-live { color: var(--ok-fg); background: var(--ok-bg); }
+.ai-mode-demo { color: var(--warn-fg); background: var(--warn-bg); }
+.ai-mode-none { color: var(--muted); background: var(--panel); }
+
+/* --- Agents at work ------------------------------------------------------------------- */
+.activity { margin-top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+.activity-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+.activity-head h3 { margin: 0; }
+.activity-head .note { margin: 0; }
+.activity-graph { list-style: none; padding: 0; margin: 16px 0 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; position: relative; }
+.agent-node { position: relative; border: 2px solid var(--border); border-radius: 14px; padding: 10px 12px 10px; background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; min-height: 108px; }
+.agent-node:not(.agent-node-front)::before { content: ""; position: absolute; left: 50%; top: -12px; height: 10px; border-left: 2px dashed var(--border); }
+.agent-node[data-state="working"]:not(.agent-node-front)::before, .agent-node[data-state="done"]:not(.agent-node-front)::before { border-left: 2px solid var(--brand); }
+.agent-node-venue { border-top-width: 5px; }
+.agent-node-venue[data-agent="tidemark_museum"] { border-top-color: #1d4e6b; }
+.agent-node-venue[data-agent="kettlewick_cafe"] { border-top-color: #7a3b12; }
+.agent-node-venue[data-agent="fernbrook_gardens"] { border-top-color: #2f5d34; }
+.agent-node-front { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 0; }
+.agent-node-front .agent-doing { flex: 1 1 260px; }
+.agent-node .agent-name { margin: 0; font-weight: 800; font-size: 0.98rem; display: flex; align-items: center; gap: 8px; }
+.agent-node .agent-role { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.agent-node .agent-state { display: inline-block; margin: 6px 0 2px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.agent-node .agent-doing { margin: 0; font-size: 0.86rem; overflow-wrap: anywhere; }
+.agent-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--border); flex: none; }
+.agent-node[data-state="working"] { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 4px rgb(75 42 123 / 0.15); }
+.agent-node[data-state="working"] .agent-dot { background: var(--brand); animation: pulse 1.1s ease-in-out infinite; }
+.agent-node[data-state="working"] .agent-state { color: var(--brand); }
+.agent-node[data-state="done"] .agent-dot { background: var(--ok-fg); }
+.agent-node[data-state="done"] .agent-state { color: var(--ok-fg); }
+.agent-node[data-state="waiting"] .agent-dot { background: var(--warn-border); }
+.agent-node[data-state="waiting"] .agent-state { color: var(--warn-fg); }
+.agent-node[data-state="error"] { border-color: var(--bad-border); }
+.agent-node[data-state="error"] .agent-state { color: var(--bad-fg); }
+.agent-count { font-size: 0.78rem; color: var(--muted); }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.75); } }
+.activity-log-box summary { cursor: pointer; font-weight: 600; }
+.activity-log-box .count { font-weight: 400; color: var(--muted); }
+.activity-log { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 3px solid var(--border); max-height: 320px; overflow: auto; font-size: 0.88rem; }
+.activity-log li { position: relative; margin: 0 0 8px; padding-left: 4px; }
+.activity-log li::before { content: ""; position: absolute; left: -22px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--border); border: 2px solid var(--panel); }
+.activity-log li.log-decision::before { background: var(--brand); }
+.activity-log li.log-venue::before { background: var(--ok-fg); }
+.activity-log li.log-error::before { background: var(--bad-fg); }
+.activity-log .log-time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.activity-log .log-actor { font-weight: 700; }
+.activity-log .log-detail { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.runtime-view { margin-top: 8px; font-size: 0.9rem; }
+.runtime-view summary { cursor: pointer; color: var(--muted); }
+
+/* --- Your plan ------------------------------------------------------------------------ */
+.plan-panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; box-shadow: var(--shadow-lg); border-radius: 20px; }
 #plan-heading:focus { outline: none; }
-.plan-summary { background: var(--brand-soft); border-radius: 8px; padding: 8px 12px; }
-.need-chips { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-summary { background: var(--brand-soft); border-radius: 12px; padding: 10px 14px; }
+.plan-summary .note { margin: 4px 0 0; }
+.need-chips { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .need-chips li { background: var(--panel); border: 1px solid var(--brand); color: var(--brand); border-radius: 999px; padding: 1px 10px; font-size: 0.85rem; }
-.plan-status { min-height: 1.5em; color: var(--muted); font-size: 0.95rem; }
+.plan-status { min-height: 1.5em; color: var(--muted); font-size: 0.95rem; margin: 10px 0 0; }
+
+.comfort { margin-top: 16px; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.comfort h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.comfort .note { margin: 6px 0 0; font-size: 0.85rem; }
+.segmented { border: 0; padding: 0; margin: 0 0 6px; }
+.segmented-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 2px solid var(--brand); border-radius: 12px; overflow: hidden; }
+.segment { position: relative; display: flex; }
+.segment + .segment { border-left: 2px solid var(--brand); }
+.segment input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segment label { flex: 1; margin: 0; text-align: center; padding: 8px 4px; font-size: 0.85rem; cursor: pointer; color: var(--brand); line-height: 1.25; display: grid; place-items: center; min-height: 44px; }
+.segment input:checked + label { background: var(--brand); color: #fff; }
+.segment input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: -5px; }
+.comfort > button { width: 100%; margin-top: 8px; }
+.during { margin-top: 10px; }
+.during summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+.during-body label { margin-top: 8px; }
+.during-body input { max-width: 10em; }
+.during-actions { display: grid; gap: 8px; margin-top: 10px; }
+
+.changes { margin-top: 12px; border-left: 5px solid var(--brand); background: var(--brand-soft); border-radius: 0 12px 12px 0; padding: 10px 14px; }
+.changes h3 { margin: 0 0 6px; font-size: 1rem; }
+.changes ul { margin: 0 0 8px; padding-left: 1.1em; font-size: 0.92rem; }
+.changes li { margin: 3px 0; }
+.change-reason { list-style: none; margin-left: -1.1em !important; font-style: italic; }
+.changes .skipped { list-style: none; padding: 0; }
+.changes .skipped li { margin: 6px 0; }
 
 /* The itinerary as a timeline: stops with travel between them. */
+.plan-panel > h3 { margin: 18px 0 8px; }
 .itinerary { list-style: none; padding: 0 0 0 18px; margin: 0 0 12px; border-left: 3px solid var(--border); }
-.stop { position: relative; padding: 10px 12px; margin: 0 0 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
-.stop::before { content: ""; position: absolute; left: -29px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: var(--brand); border: 3px solid var(--bg); }
-.stop h4 { margin: 0 0 4px; font-size: 1.1rem; }
-.stop-time { margin: 0; font-weight: 700; color: var(--brand); }
-.stop-summary { margin: 4px 0 8px; font-size: 0.95rem; }
+.stop { position: relative; padding: 12px 14px; margin: 0 0 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+.stop::before { content: ""; position: absolute; left: -29px; top: 16px; width: 16px; height: 16px; border-radius: 50%; background: var(--brand); border: 3px solid var(--bg); }
+.stop-status-suitable { border-left: 6px solid var(--ok-border); }
+.stop-status-conditional { border-left: 6px solid var(--warn-border); }
+.stop-status-unknown { border-left: 6px dashed var(--unk-border); }
+.stop-status-unsuitable { border-left: 6px solid var(--bad-border); }
+.stop-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.stop h4 { margin: 2px 0 6px; font-size: 1.12rem; }
+.stop-time { margin: 0; font-weight: 700; color: var(--brand); font-variant-numeric: tabular-nums; }
+.stop-summary { margin: 6px 0 8px; font-size: 0.92rem; }
+.said { font-weight: 700; }
+.stop-warning { background: var(--bad-bg); color: var(--bad-fg); padding: 6px 10px; border-radius: 8px; }
+.verdicts { list-style: none; padding: 0; margin: 4px 0 8px; font-size: 0.88rem; display: grid; gap: 6px; }
+.rest { background: var(--ok-bg); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 0.9rem; }
+.rest p { margin: 0; }
+.rest-time { font-weight: 700; color: var(--ok-fg); }
+.why { margin: 8px 0; font-size: 0.9rem; }
+.why summary { cursor: pointer; font-weight: 600; color: var(--brand); }
+.why-list { padding-left: 1.1em; }
+.evidence-need { margin: 10px 0 2px; }
+.evidence { list-style: none; padding: 0 0 0 10px; margin: 2px 0 6px; border-left: 3px solid var(--border); }
+.evidence li { margin: 2px 0; }
+.evidence-topic { color: var(--muted); font-size: 0.85em; }
+.evidence q { quotes: "“" "”"; }
+.evidence-none { margin: 2px 0 6px; color: var(--muted); font-style: italic; }
 .stop-new { animation: stop-arrive 1.6s ease-out; }
 @keyframes stop-arrive { from { background: #fff3c4; transform: translateX(6px); } to { background: var(--panel); transform: none; } }
 .leg { margin: 0 0 10px; padding: 4px 0 4px 4px; font-size: 0.9rem; color: var(--muted); }
 .leg p { margin: 0; }
 .leg-time { font-weight: 600; }
 .leg-time::before { content: "↓ "; }
+.leg-alt { margin-top: 4px !important; font-size: 0.85rem; }
+.leg-alt-label { font-weight: 700; }
 .leg-tight { color: var(--warn-fg); }
 .leg-tight .leg-time { background: var(--warn-bg); display: inline-block; padding: 0 6px; border-radius: 4px; }
 .warnings { padding: 0; list-style: none; }
@@ -42,46 +162,90 @@
 .plan-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .plan-actions button { padding: 8px 14px; font-size: 0.95rem; }
 
-.manual { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+.manual { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
 .manual summary { font-weight: 600; cursor: pointer; }
 .manual button[type=submit] { margin-top: 12px; }
 .check { font-weight: 400; display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .check input { width: auto; margin-top: 6px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
-/* Venue cards. Each venue keeps the colour of its own site. */
+/* --- Status badges -------------------------------------------------------------------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.85rem; line-height: 1.2; border-radius: 999px; padding: 3px 12px 3px 4px; border: 2px solid; white-space: nowrap; }
+.badge-icon { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; font-size: 0.85em; color: #fff; }
+.badge-small { font-size: 0.78rem; padding: 1px 9px 1px 2px; }
+.badge-suitable { color: var(--ok-fg); background: var(--ok-bg); border-color: var(--ok-border); }
+.badge-suitable .badge-icon { background: var(--ok-fg); }
+.badge-conditional { color: var(--warn-fg); background: var(--warn-bg); border-color: var(--warn-border); }
+.badge-conditional .badge-icon { background: var(--warn-fg); }
+.badge-unknown { color: var(--unk-fg); background: var(--unk-bg); border-color: var(--unk-border); border-style: dashed; }
+.badge-unknown .badge-icon { background: var(--unk-fg); }
+.badge-unsuitable { color: var(--bad-fg); background: var(--bad-bg); border-color: var(--bad-border); }
+.badge-unsuitable .badge-icon { background: var(--bad-fg); }
+
+/* --- Venues: the suitability table and cards ------------------------------------------- */
+.matrix-wrap { margin: 16px 0 24px; }
+.matrix-scroll { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow); }
+.matrix { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 0.92rem; }
+.matrix caption { text-align: left; font-weight: 700; padding: 14px 16px 6px; }
+.matrix th, .matrix td { text-align: left; vertical-align: top; padding: 10px 14px; border-top: 1px solid var(--border); }
+.matrix thead th { background: var(--brand-soft); }
+.matrix tbody th { font-weight: 700; width: 22%; }
+.matrix .overall th, .matrix .overall td { background: var(--brand-soft); }
+.matrix .hours { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cell-details { margin-top: 4px; }
+.cell-details summary { cursor: pointer; }
+.cell-details .advice { font-weight: 600; margin: 4px 0 0; }
+.matrix-empty { background: var(--panel); border: 2px dashed var(--border); border-radius: var(--radius); padding: 18px; color: var(--muted); }
 .venue-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.venue-card { background: var(--panel); border: 1px solid var(--border); border-top: 6px solid var(--card, var(--brand)); border-radius: var(--radius); padding: 4px 16px 12px; }
+.venue-card { background: var(--panel); border: 1px solid var(--border); border-top: 6px solid var(--card, var(--brand)); border-radius: var(--radius); padding: 4px 18px 14px; box-shadow: var(--shadow); }
 .venue-card h3 { margin: 12px 0 4px; }
 .venue-card p { margin: 4px 0; }
+.venue-status:empty { display: none; }
+.venue-status { margin-top: 10px !important; font-size: 0.92rem; }
 .venue-card-tidemark_museum { --card: #1d4e6b; }
 .venue-card-kettlewick_cafe { --card: #7a3b12; }
 .venue-card-fernbrook_gardens { --card: #2f5d34; }
-.venue-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px !important; }
+.venue-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px !important; font-size: 0.95rem; }
+
+/* --- How it works ------------------------------------------------------------------- */
+.how-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 12px 0 16px; }
+.how-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 20px 12px; box-shadow: var(--shadow); }
+.how-card h3 { margin: 14px 0 6px; }
 .how li { margin: 8px 0; max-width: 46em; }
 
-@media (max-width: 1000px) {
-  .planner-layout { grid-template-columns: 1fr; }
-  #plan { position: static; max-height: none; }
+@media (max-width: 1100px) {
+  .planner-layout { grid-template-columns: minmax(0, 1fr); }
+  .plan-panel { position: static; max-height: none; }
+}
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; }
 }
 @media (max-width: 760px) {
-  .steps, .venue-list { grid-template-columns: 1fr; }
+  .steps, .venue-list, .how-grid { grid-template-columns: minmax(0, 1fr); }
+  .field-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .badge { white-space: normal; }
   main { padding: 16px; }
   .site-header { padding: 12px 16px; }
+  .legend-row { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* High contrast: the badges keep their words and borders, in black and white. */
+html[data-contrast="high"] .badge { background: #fff; color: #000; border-color: #000; }
+html[data-contrast="high"] .badge-icon { background: #000; color: #fff; }
+html[data-contrast="high"] .agent-node[data-state="working"] { background: #fff200; border-color: #000; }
+html[data-contrast="high"] .rest, html[data-contrast="high"] .changes { background: #fff; border: 2px solid #000; }
 
 /* Print only the plan. */
 @media print {
   :root { font-size: 12pt; }
   body { background: #fff; }
-  .site-header, .site-footer, .intro, #assistant, #venues, #how, #developers, .manual, .plan-actions, .stop button, .skip-link, #plan-status { display: none !important; }
+  .site-header, .site-footer, .intro, .steps, #assistant, #venues, #how, #developers, .manual, .comfort, .changes, .plan-actions, .stop button, .skip-link, #plan-status { display: none !important; }
   .planner-layout { display: block; margin: 0; }
-  #plan { position: static; border: 0; padding: 0; max-height: none; overflow: visible; }
-  .stop { break-inside: avoid; }
+  .plan-panel { position: static; border: 0; padding: 0; max-height: none; overflow: visible; box-shadow: none; }
+  .stop { break-inside: avoid; box-shadow: none; }
+  .why { display: block; }
   .stop h4 a { color: #000; text-decoration: none; }
   .stop h4 a::after { content: " (" attr(href) ")"; font-size: 0.8em; font-weight: 400; }
   #plan::after { content: "Planned with Access Day. Larkhaven and its venues are fictional."; display: block; margin-top: 16px; font-size: 0.9em; }
 }
 .plan-actions[hidden] { display: none; }
-.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.demo-start { font-weight: 600; }

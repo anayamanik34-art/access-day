@@ -49,7 +49,8 @@ You help disabled visitors decide whether {venue_name} works for them.
 {grounding_rules}
 For each need the visitor names, say Met, Partly met or Not met, with the fact that shows it.
 """,
-            "tools": []
+            # Each agent lists the website actions it calls (official build rule).
+            "tools": ["website_get_access_facts"]
         }
     ]
 }

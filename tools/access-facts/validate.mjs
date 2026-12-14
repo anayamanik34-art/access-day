@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Validate an Open Access Facts document (access-facts.schema.json, version 0.1).
+// Validate an Open Access Facts document (access-facts.schema.json, versions 0.1 and 0.2).
 //
 // No dependencies. Works in Node and in the browser:
 //   import { validateAccessFacts } from "./validate.mjs";
@@ -9,10 +9,13 @@
 //   node tools/access-facts/validate.mjs venues/*/access-facts.json
 //   node tools/access-facts/validate.mjs https://example.org/venue/access-facts.json
 //
-// It checks everything the JSON Schema says, plus two rules a schema cannot say:
-// a closing time is after the opening time, and last_checked is a real, past date.
+// It checks everything the JSON Schema says, plus rules a schema cannot say: a closing
+// time is after the opening time, last_checked is a real, past date, and (version 0.2)
+// every feature and time window points at a published fact that exists.
+import { FEATURE_IDS, WINDOW_KINDS, resolveEvidence } from "./features.mjs";
 
-export const SPEC = "open-access-facts/0.1";
+export const SPEC = "open-access-facts/0.2";
+export const SPECS = ["open-access-facts/0.1", SPEC];
 
 export const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
@@ -31,7 +34,7 @@ export const TOPICS = [
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const VENUE_KEYS = ["id", "name", "kind", "address", "phone", "email", "page", "agent_network", "opening_hours", "quiet_times", "typical_visit_minutes"];
-const TOP_KEYS = ["$schema", "spec", "venue", "last_checked", "topics", "known_barriers", "cannot_do_here"];
+const TOP_KEYS = ["$schema", "spec", "venue", "last_checked", "topics", "known_barriers", "cannot_do_here", "features", "time_windows"];
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value.trim().length > 0;
@@ -57,8 +60,11 @@ export function validateAccessFacts(doc, today = new Date().toISOString().slice(
       fail(key, `Unknown field "${key}".`);
     }
   }
-  if (doc.spec !== SPEC) {
-    fail("spec", `"spec" must be "${SPEC}".`);
+  if (!SPECS.includes(doc.spec)) {
+    fail("spec", `"spec" must be "${SPEC}" (or the older "${SPECS[0]}").`);
+  }
+  if (doc.spec === SPECS[0] && ("features" in doc || "time_windows" in doc)) {
+    fail("spec", `"features" and "time_windows" need "spec": "${SPEC}".`);
   }
 
   const venue = doc.venue;
@@ -118,7 +124,78 @@ export function validateAccessFacts(doc, today = new Date().toISOString().slice(
   if ("cannot_do_here" in doc) {
     checkTextList(doc.cannot_do_here, "cannot_do_here", fail, false);
   }
+  if ("features" in doc) {
+    checkFeatures(doc, fail);
+  }
+  if ("time_windows" in doc) {
+    checkWindows(doc, fail);
+  }
   return { ok: errors.length === 0, errors, warnings };
+}
+
+function checkEvidence(doc, evidence, path, fail) {
+  if (!Array.isArray(evidence) || evidence.length === 0) {
+    fail(path, "Name at least one published fact as evidence, such as \"entrance.0\".");
+    return;
+  }
+  evidence.forEach((pointer, index) => {
+    if (!resolveEvidence(doc, pointer)) {
+      fail(`${path}[${index}]`, `"${pointer}" does not point at a published fact.`);
+    }
+  });
+}
+
+function checkFeatures(doc, fail) {
+  if (!isObject(doc.features)) {
+    fail("features", "\"features\" must be an object.");
+    return;
+  }
+  for (const [key, feature] of Object.entries(doc.features)) {
+    const path = `features.${key}`;
+    if (!FEATURE_IDS.includes(key)) {
+      fail(path, `Unknown feature "${key}".`);
+      continue;
+    }
+    if (!isObject(feature) || typeof feature.value !== "boolean") {
+      fail(path, "Use {\"value\": true or false, \"evidence\": [\"topic.index\"]}.");
+      continue;
+    }
+    for (const field of Object.keys(feature)) {
+      if (field !== "value" && field !== "evidence") {
+        fail(`${path}.${field}`, `Unknown field "${field}".`);
+      }
+    }
+    checkEvidence(doc, feature.evidence, `${path}.evidence`, fail);
+  }
+}
+
+function checkWindows(doc, fail) {
+  if (!Array.isArray(doc.time_windows)) {
+    fail("time_windows", "\"time_windows\" must be a list.");
+    return;
+  }
+  doc.time_windows.forEach((window, index) => {
+    const path = `time_windows[${index}]`;
+    if (!isObject(window)) {
+      fail(path, "Use {kind, days, from, to, evidence}.");
+      return;
+    }
+    for (const field of Object.keys(window)) {
+      if (!["kind", "days", "from", "to", "evidence"].includes(field)) {
+        fail(`${path}.${field}`, `Unknown field "${field}".`);
+      }
+    }
+    if (!WINDOW_KINDS.includes(window.kind)) {
+      fail(`${path}.kind`, `"kind" must be one of ${WINDOW_KINDS.join(", ")}.`);
+    }
+    if (!Array.isArray(window.days) || !window.days.length || window.days.some((day) => !DAYS.includes(day))) {
+      fail(`${path}.days`, "List one or more days of the week.");
+    }
+    if (!TIME.test(window.from ?? "") || !TIME.test(window.to ?? "") || window.to <= window.from) {
+      fail(path, "\"from\" and \"to\" must be HH:MM, with \"to\" after \"from\".");
+    }
+    checkEvidence(doc, window.evidence, `${path}.evidence`, fail);
+  });
 }
 
 function checkHours(hours, fail) {

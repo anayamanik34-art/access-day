@@ -188,7 +188,35 @@ export class SiteLint {
       this.add("error", "2.1", `${label}: the manifest says the front agent is "${entry.front_man}", but the runtime finds "${frontMan}".`);
     }
 
-    const agents = Array.isArray(network.config.tools) ? network.config.tools : [];
+    const all = Array.isArray(network.config.tools) ? network.config.tools : [];
+    // Toolbox agents ({"name": "website_x", "toolbox": "website_x"}) stand for the site's
+    // own website actions. The official build adds them; they have no model of their own.
+    const toolboxes = all.filter((agent) => typeof agent.toolbox === "string");
+    const agents = all.filter((agent) => typeof agent.toolbox !== "string");
+    const agentTools = Array.isArray(manifest.actions?.agentTools) ? manifest.actions.agentTools : [];
+    for (const box of toolboxes) {
+      const action = box.toolbox.replace(/^website_/, "");
+      if (box.name !== box.toolbox || !box.toolbox.startsWith("website_") || !agentTools.includes(action)) {
+        this.add("error", "3.1", `${label}: toolbox agent "${box.name}" does not match a website action in actions.agentTools.`);
+      }
+    }
+    if (toolboxes.length) {
+      const listed = new Set(agents.flatMap((agent) => (Array.isArray(agent.tools) ? agent.tools : [])));
+      for (const action of agentTools) {
+        if (!listed.has(`website_${action}`)) {
+          this.add("error", "3.1", `${label}: actions.agentTools lists ${action}, but no agent lists website_${action} in its tools, so no agent can call it.`);
+        }
+      }
+      for (const agent of agents) {
+        for (const match of (agent.instructions || "").matchAll(/website_([A-Za-z][\w-]*)/g)) {
+          if (!(agent.tools || []).includes(`website_${match[1]}`)) {
+            this.add("error", "3.1", `${label}, agent "${agent.name}": instructions mention website_${match[1]}, but its tools do not list it.`);
+          }
+        }
+      }
+    } else if (agentTools.length) {
+      this.add("warning", "3.1", `${label} was built before per-agent website tools: every agent gets every action. Rebuild it with the current official build_network.mjs and list website_<action> in each agent's tools.`);
+    }
     for (const agent of agents) {
       const who = `${label}, agent "${agent.name}"`;
       if (!agent.function || typeof agent.function.description !== "string" || !agent.function.description.trim()) {

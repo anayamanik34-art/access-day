@@ -96,7 +96,10 @@ test("the validator refuses bad hours, missing topics, future dates and unknown 
   doc.last_checked = "2099-01-01";
   doc.rating = 5;
   const paths = validateAccessFacts(doc, "2026-12-08").errors.map((error) => error.path);
+  // Features that cited the deleted toilets topic fail too: evidence must resolve.
   assert.deepEqual(paths.sort(), [
+    "features.accessible_toilet.evidence[0]",
+    "features.changing_place_hoist.evidence[0]",
     "last_checked",
     "rating",
     "topics.toilets",

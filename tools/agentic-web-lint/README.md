@@ -18,6 +18,7 @@ Every finding names the spec section it comes from. It exits with code 1 when th
 | 2.1 | The network has `metadata.description`; every agent has a description and instructions; callable agents have a JSON Schema input; the runtime finds the same front agent as the manifest |
 | 2.2 | The published network is resolved data, with no HOCON `include` or `${substitution}` left |
 | 3.1 | The network passes the runtime's own validation (missing or duplicate agents, bad front agent); action module and bridge files exist |
+| 3.1 | Per-agent website tools (official build rule since December 2026): each toolbox agent matches an action in `actions.agentTools`, every action is listed by some agent, and an agent's instructions name only the `website_*` tools it lists. A network built before this rule gets a warning to rebuild |
 | 4 | No public file contains something that looks like an API key or token |
 | 6 | Warns when a network has only one agent, since the spec's interoperability checks start from two |
 
