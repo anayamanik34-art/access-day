@@ -391,10 +391,6 @@ export class GuidedModel {
     const answers = wanted.map((venue) => ({ venue: venue, text: GuidedModel.partnerText(done(venue.ask_with_tool)) }));
     if (onPage && tools.includes("website_replan_day")) {
       const replanned = done("website_replan_day");
-      if (!replanned && !GuidedModel.timeIn(text)) {
-        // Without the time, a replan would throw away the part of the day already done.
-        return { text: "Sorry to hear that. What time is it now? Say, for example, **It's 13:00 and I'm tired**, and I'll add a break and lighten the rest of the day from then. You can also use **I'm tired now** under Your plan." };
-      }
       if (!replanned) {
         const named = wanted.length < venues.length ? { venues: wanted.map((venue) => venue.id) } : {};
         return { tool: "website_replan_day", args: { lunch: !/no lunch/i.test(text), ...named } };
