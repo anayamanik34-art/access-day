@@ -1,23 +1,25 @@
 // Real-AI check: runs the live site with a real model, through the visitor's own key.
 //
-// The key comes from the OPENROUTER_API_KEY environment variable (a GitHub Actions
-// secret). It is put in the page's own tab storage, exactly where "Connect with
-// OpenRouter" would put it, and is never printed. Use a key with a credit limit of 0,
-// so only free models can run and nothing can be charged.
+// The key comes from a GitHub Actions secret: OTARI_API_KEY (the site's published default
+// router and model, run on free hackathon credit) or OPENROUTER_API_KEY (a free model;
+// use a key with a credit limit of 0 so nothing can be charged). It is put in the page's
+// own tab storage, exactly where "Connect with Otari/OpenRouter" would put it, and is
+// never printed.
 //
-// Usage: OPENROUTER_API_KEY=... node tests/live-ai-check.mjs [site URL] [model]
+// Usage: OTARI_API_KEY=... node tests/live-ai-check.mjs [site URL] [model]
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const SITE = process.argv[2] || "https://anayamanik34-art.github.io/access-day/";
-const MODEL = process.argv[3] || process.env.AI_MODEL || "google/gemma-4-31b-it:free";
-const KEY = process.env.OPENROUTER_API_KEY || "";
+const OTARI = Boolean(process.env.OTARI_API_KEY);
+const KEY = process.env.OTARI_API_KEY || process.env.OPENROUTER_API_KEY || "";
+const ROUTER = OTARI ? "https://api.otari.ai/api/v1" : "https://openrouter.ai/api/v1";
+const MODEL = process.argv[3] || process.env.AI_MODEL || (OTARI ? "alibaba/qwen3.8-flash" : "google/gemma-4-31b-it:free");
 const OUT = process.env.AI_CHECK_OUT || "ai-check";
-const ROUTER = "https://openrouter.ai/api/v1";
 
 if (!KEY) {
-  console.log("No OPENROUTER_API_KEY is set, so the real-AI check was skipped.");
+  console.log("No OTARI_API_KEY or OPENROUTER_API_KEY is set, so the real-AI check was skipped.");
   process.exit(0);
 }
 mkdirSync(OUT, { recursive: true });
@@ -38,7 +40,8 @@ page.on("response", (response) => {
   if (response.url().startsWith(ROUTER)) calls.push({ path: new URL(response.url()).pathname, status: response.status() });
 });
 
-const report = { site: SITE, model: MODEL, turns: [] };
+const report = { site: SITE, router: ROUTER, model: MODEL, turns: [] };
+console.log(`Router: ${ROUTER}\nModel: ${MODEL}`);
 const save = () => writeFileSync(`${OUT}/report.json`, JSON.stringify({ ...report, modelCalls: calls, pageErrors: errors }, null, 2));
 
 /**
