@@ -15,7 +15,7 @@ const SITE = process.argv[2] || "https://anayamanik34-art.github.io/access-day/"
 const OTARI = Boolean(process.env.OTARI_API_KEY);
 const KEY = process.env.OTARI_API_KEY || process.env.OPENROUTER_API_KEY || "";
 const ROUTER = OTARI ? "https://api.otari.ai/api/v1" : "https://openrouter.ai/api/v1";
-const MODEL = process.argv[3] || process.env.AI_MODEL || (OTARI ? "alibaba/qwen3.8-flash" : "google/gemma-4-31b-it:free");
+let MODEL = process.argv[3] || process.env.AI_MODEL || (OTARI ? "alibaba/qwen3.8-flash" : "");
 const OUT = process.env.AI_CHECK_OUT || "ai-check";
 
 if (!KEY) {
@@ -32,12 +32,40 @@ async function keyInfo() {
   const { data } = await response.json();
   return { usage: data.usage ?? null, limit: data.limit ?? null, limit_remaining: data.limit_remaining ?? null, is_free_tier: data.is_free_tier ?? null };
 }
+/**
+ * Find a free OpenRouter model that makes tool calls and answers right now. Free models
+ * are often busy (HTTP 429), so try a few, best families first, with a one-token probe
+ * that offers one tool. Free models cost nothing, so probes cost nothing.
+ */
+async function pickFreeModel() {
+  const response = await fetch("https://openrouter.ai/api/v1/models");
+  const { data } = await response.json();
+  const free = data.filter((model) => /:free$/.test(model.id)
+    && Number(model.pricing?.prompt) === 0 && Number(model.pricing?.completion) === 0
+    && (model.supported_parameters || []).includes("tools"));
+  const PREFER = [/gemma-4/, /qwen3/, /gpt-oss/, /llama-3\.3-70b|llama-4/, /glm/, /kimi/, /deepseek/, /mistral/];
+  const rank = (id) => { const at = PREFER.findIndex((pattern) => pattern.test(id)); return at < 0 ? PREFER.length : at; };
+  free.sort((a, b) => rank(a.id) - rank(b.id) || (b.context_length || 0) - (a.context_length || 0));
+  console.log(`Free tool-calling models: ${free.length}. Trying: ${free.slice(0, 6).map((model) => model.id).join(", ")}`);
+  for (const model of free.slice(0, 6)) {
+    const probe = await fetch(`${ROUTER}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: model.id, max_tokens: 16,
+        messages: [{ role: "user", content: "Call the ping tool." }],
+        tools: [{ type: "function", function: { name: "ping", description: "Ping.", parameters: { type: "object", properties: {} } } }],
+      }),
+    });
+    console.log(`  ${model.id}: HTTP ${probe.status}`);
+    if (probe.ok) return model.id;
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+  return "";
+}
+
 let usageBefore = null;
 if (!OTARI) {
-  if (!/:free$/.test(MODEL)) {
-    console.error(`Refusing to run ${MODEL}: only free OpenRouter models (ending in :free) are allowed.`);
-    process.exit(1);
-  }
   const info = await keyInfo();
   console.log(`OpenRouter key: free tier ${info.is_free_tier}, limit ${info.limit}, usage $${info.usage}`);
   if (info.is_free_tier === false && !(info.limit === 0 || info.limit_remaining === 0)) {
@@ -45,6 +73,15 @@ if (!OTARI) {
     process.exit(1);
   }
   usageBefore = info.usage;
+  if (MODEL && !/:free$/.test(MODEL)) {
+    console.error(`Refusing to run ${MODEL}: only free OpenRouter models (ending in :free) are allowed.`);
+    process.exit(1);
+  }
+  if (!MODEL) MODEL = await pickFreeModel();
+  if (!MODEL) {
+    console.error("No free tool-calling model answered just now. Try again later.");
+    process.exit(1);
+  }
 }
 mkdirSync(OUT, { recursive: true });
 
@@ -112,11 +149,24 @@ await page.waitForFunction(() => /live|real|model/i.test(document.querySelector(
 report.aiMode = await page.locator("#ai-mode").innerText();
 console.log(`AI mode badge: ${report.aiMode}`);
 
-const plan = await ask("I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch.");
+/**
+ * Ask, and once more after a minute if the free model was busy (HTTP 429).
+ */
+async function askPatiently(text) {
+  const first = await ask(text);
+  if (!/HTTP 429/.test(first.reply)) return first;
+  console.log("The free model was busy (HTTP 429). Trying once more in 65 seconds.");
+  await page.waitForTimeout(65000);
+  return ask(text);
+}
+
+const plan = await askPatiently("I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch.");
+report.aiModeAfter = await page.locator("#ai-mode").innerText();
+console.log(`AI mode badge after the first answer: ${report.aiModeAfter}`);
 await page.screenshot({ path: `${OUT}/1-planned.png`, fullPage: false });
 await page.locator("#activity").screenshot({ path: `${OUT}/2-agents.png` }).catch(() => {});
 
-const tired = await ask("It's 11:30 and I'm really tired, I need a break.");
+const tired = await askPatiently("It's 11:30 and I'm really tired, I need a break.");
 await page.locator("#plan").screenshot({ path: `${OUT}/3-replanned.png` }).catch(() => {});
 save();
 await browser.close();
@@ -130,7 +180,7 @@ if (!OTARI) {
 }
 
 // What a judge needs to see from a real model.
-assert.match(report.aiMode, new RegExp(MODEL.split("/").pop().split(":")[0], "i"), "the badge names the real model");
+assert.match(report.aiModeAfter, new RegExp(MODEL.split("/").pop().split(":")[0], "i"), "the badge names the real model");
 assert.ok(calls.some((call) => call.status === 200), "the real model answered");
 assert.ok(plan.steps.some((step) => /Tidemark|Kettlewick|Fernbrook/.test(step)), "the planner asked the venues' own agents");
 assert.ok(plan.stops > 0 || /Tidemark|Kettlewick|Fernbrook/.test(plan.reply), "the planner proposed a day");
