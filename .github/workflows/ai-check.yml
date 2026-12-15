@@ -5,6 +5,7 @@
 name: ai-check
 
 on:
+  page_build:
   workflow_dispatch:
     inputs:
       model:
@@ -21,7 +22,7 @@ permissions:
 jobs:
   real-ai:
     # Secrets are not given to pull requests from forks.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

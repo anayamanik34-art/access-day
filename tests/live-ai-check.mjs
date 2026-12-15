@@ -22,6 +22,30 @@ if (!KEY) {
   console.log("No OTARI_API_KEY or OPENROUTER_API_KEY is set, so the real-AI check was skipped.");
   process.exit(0);
 }
+
+// Free only. On OpenRouter, refuse any model that is not a free variant, and refuse to run
+// when the key's account has paid credit it could spend. Nothing here prints the key.
+const KEY_URL = "https://openrouter.ai/api/v1/key";
+async function keyInfo() {
+  const response = await fetch(KEY_URL, { headers: { Authorization: `Bearer ${KEY}` } });
+  if (!response.ok) throw new Error(`OpenRouter key check failed: HTTP ${response.status}`);
+  const { data } = await response.json();
+  return { usage: data.usage ?? null, limit: data.limit ?? null, limit_remaining: data.limit_remaining ?? null, is_free_tier: data.is_free_tier ?? null };
+}
+let usageBefore = null;
+if (!OTARI) {
+  if (!/:free$/.test(MODEL)) {
+    console.error(`Refusing to run ${MODEL}: only free OpenRouter models (ending in :free) are allowed.`);
+    process.exit(1);
+  }
+  const info = await keyInfo();
+  console.log(`OpenRouter key: free tier ${info.is_free_tier}, limit ${info.limit}, usage $${info.usage}`);
+  if (info.is_free_tier === false && !(info.limit === 0 || info.limit_remaining === 0)) {
+    console.error("Refusing to run: this key's account has paid credit and the key has no $0 limit. Set the key's credit limit to 0.");
+    process.exit(1);
+  }
+  usageBefore = info.usage;
+}
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome" });
@@ -96,6 +120,14 @@ const tired = await ask("It's 11:30 and I'm really tired, I need a break.");
 await page.locator("#plan").screenshot({ path: `${OUT}/3-replanned.png` }).catch(() => {});
 save();
 await browser.close();
+
+if (!OTARI) {
+  const after = await keyInfo();
+  report.usage = { before: usageBefore, after: after.usage };
+  save();
+  console.log(`OpenRouter usage before $${usageBefore}, after $${after.usage}`);
+  assert.equal(after.usage, usageBefore, "the run cost nothing");
+}
 
 // What a judge needs to see from a real model.
 assert.match(report.aiMode, new RegExp(MODEL.split("/").pop().split(":")[0], "i"), "the badge names the real model");
