@@ -4,17 +4,18 @@ Work top to bottom. **You** marks the steps only you can do. Everything else can
 
 ## 1. Before recording (by 6 January)
 
-| Done | Step | Who | Why |
+Status on 15 December 2026, after Phase 7.
+
+| Done | Step | Who | Evidence |
 | --- | --- | --- | --- |
-| ☐ | Merge PR 2 (Phase 3: product) and PR 3 (Phase 4: checks and tools) into `main` | You | The video, screenshots and description describe the merged product |
-| ☐ | Turn on GitHub Pages: Settings → Pages → Deploy from a branch → `main`, folder `/ (root)` | You | **Devpost needs a public URL. Without it the entry fails.** |
-| ☐ | Open https://anayamanik34-art.github.io/access-day/ in a private window and check the planner and all three venue pages load | You | Proves the public URL works for a judge with no setup |
-| ☐ | Run the official `check_partner.mjs` against each live network URL | Repo | Confirms CORS headers on the live site (audit gap 9) |
-| ☐ | Confirm the no-key demo works on the live site with no key saved | Repo | Judges may not have a key. This is the first thing they will try (audit gap 2) |
-| ☑ | Confirm the barrier-checker agent is merged, or remove it from the description and script | Repo | Never describe a feature the site does not have |
-| ☐ | `npm test`, `npm run test:browser` and `npm run test:a11y` all pass on `main` | Repo | An access product with accessibility failures undercuts the idea |
-| ☐ | One full run on the live site with a real model through Otari, start to finish | You | Your real key, your account. Do this once before recording so there are no surprises |
-| ☐ | Decide on the second origin for one venue (audit gap 3) | You | Optional. If done, the spec's consent card appears and goes in the video. If not, skip shot 5b |
+| ☑ | Product merged to `main` (PRs 2 to 6) | You | PR 6 merged as `26abde7` |
+| ☑ | GitHub Pages on, from `main` | You | Planner live at https://anayamanik34-art.github.io/access-day/ |
+| ☑ | Live site loads with the headers browsers need, and the official `check_partner.mjs` passes for every venue | Repo | `live-check` workflow runs after every Pages build |
+| ☑ | One venue on a second origin, with the spec's consent card | You + repo | Kettlewick Café at https://kettlewick-cafe.github.io/, with its own `self-check` workflow |
+| ☑ | `npm test`, `npm run test:browser` and `npm run test:a11y` pass on `main`, and against the live site | Repo | `checks` and `live-check` workflows |
+| ☑ | A real model plans and replans a day on the live site, free only | Repo | `ai-check` after every Pages build. On 15 Dec: 5 agents, the consent card allowed, $0.00 used |
+| ☐ | One run yourself, in your own browser, with the model you will record with | You | Free models can be busy; pick one that answers |
+| ☐ | Confirm the no-key demo works in a private window | You | `?demo=1` |
 
 ## 2. Recording (7 and 8 January)
 
@@ -39,20 +40,20 @@ Work top to bottom. **You** marks the steps only you can do. Everything else can
 | ☐ | YouTube video link | Step 2 |
 | ☐ | Screenshots (upload all five, in order) | Step 2 |
 | ☐ | Otari account email and feedback | [`otari.md`](otari.md). **You** type the email; it is not stored in this repository |
-| ☐ | Community tools: link `tools/agentic-web-lint/` and `tools/access-facts/` | Counts toward Potential Impact |
+| ☐ | Community tools: link `tools/access-facts/` (Open Access Facts 0.2, `join-check`), `join.html` (onboarding studio) and `tools/agentic-web-lint/` | Counts toward Potential Impact |
 | ☐ | Press **Submit**, not just Save. Check the project shows as submitted on the hackathon's "My projects" tab | You |
 
 ## 4. After submitting (until judging ends)
 
 - Do not change `main` in a way that could break the site. Judges test the live URL. If you must fix something, test it on a branch first.
-- Keep your Otari credit topped up enough for the no-key path, if that path uses your account.
+- Nothing needs topping up. The no-key path is the guided demo, which uses no AI provider. Judges who connect a model use their own key.
 - Do not make the repository or the video private.
 
 ## Rule checks that can sink an entry
 
 | Rule | Status | Risk |
 | --- | --- | --- |
-| Public site URL with a conforming `.json`, a runtime and a UI | Ready once Pages is on | **Fails today**: Pages is off |
+| Public site URL with a conforming `.json`, a runtime and a UI | Live, checked after every deploy | Don't break `main` after submitting |
 | Video under 2 minutes, shows the browser, your voice | Script is 1:50 | Watch the timer; judges stop at 2:00 |
 | Video public on YouTube | Your step | Unlisted or private fails |
 | No third-party trademarks or copyrighted music | Larkhaven is fictional. No music in the script | Hide browser and OS branding where you can (full screen, guest profile). Do not show other websites |

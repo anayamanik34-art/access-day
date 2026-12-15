@@ -1,0 +1,33 @@
+# Takes the final competition screenshots on the live site (guided demo, no AI key) and
+# commits them to docs/submission/screenshots/ on the branch that asked for them.
+name: screenshots
+
+# Run by hand (Actions > screenshots > Run workflow). It is not run on pull requests,
+# because each run commits new images and would start itself again.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Screenshots of the live planner and the café on its own origin
+        run: node tests/screenshots.mjs docs/submission/screenshots
+      - name: Commit them
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/submission/screenshots
+          git diff --cached --quiet && exit 0
+          git commit -m "Final competition screenshots from the live site"
+          git push

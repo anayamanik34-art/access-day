@@ -1,15 +1,18 @@
 # Screenshots
 
-Take these on the **live** site, in a full-screen guest window at 1440 × 900 or larger, page zoom 100%. Save as PNG. Devpost shows them in a gallery in this order, so the first one is the cover image.
+The final screenshots are in [`screenshots/`](screenshots/). The `screenshots` workflow takes them on the **live** site in the guided demo (no AI key), so any judge can reproduce each one. Upload them to Devpost in this order. The first one is the cover image.
 
-Check every screenshot for keys, email addresses, browser branding and other tabs before you upload.
+| File | Caption |
+| --- | --- |
+| `01-landing.png` | Access Day plans an accessible day out. Every venue is rated Suitable, Conditional, Unsuitable or Unknown, from its own published facts. |
+| `03-planned-day.png` | A day planned by asking each venue's own agent, with every barrier named and the day checked by a second agent. |
+| `02-consent-card-second-origin.png` | Kettlewick Café runs on its own website, so the browser asks the visitor before contacting it, as the open agentic web spec requires. |
+| `04-agents-at-work.png` | Agents at work: the planner, the barrier checker and three venue agents, live, in the visitor's browser. |
+| `05-rating-with-evidence.png` | Every rating shows the venue's own words and the date it last checked them. |
+| `06-replanned-when-tired.png` | "I'm tired": a rest break where the venue says you can sit, a lighter day, every change explained, and Undo. |
+| `07-ratings-table.png` | How each venue fits you, need by need. Unknown is never guessed. |
+| `08-cafe-own-origin.png` | Kettlewick Café on its own origin, with its own agent network. |
+| `09-onboarding-studio.png` | The Open Access Facts studio: a real venue checks its facts and gets its agent files. |
+| `10-mobile-high-contrast.png` | Accessible by design: large text and high contrast on a phone. WCAG 2.2 AA, 0 axe violations. |
 
-| # | What to show | How | Caption |
-| --- | --- | --- | --- |
-| 1 | **The finished day.** Planner with a full itinerary (three stops, step-free travel, at least one barrier named) and the chat answer beside it | Run the demo prompt, wait for the plan, scroll so the timeline and chat are both visible | A day planned by asking each venue's own agent, with every barrier named up front |
-| 2 | **A venue answering for itself.** Tidemark Museum page, its assistant answering an access question, with the access topic opened on the page | Ask: "Is there a changing room with a hoist?" | Each venue publishes its own agent, which answers only from its own access facts |
-| 3 | **Accessible by design.** Planner with large text and high contrast on, ideally at a narrow width | Say "make the text bigger and turn on high contrast", or use the Display menu | The agent changes the page itself. The planner passes WCAG 2.2 AA checks |
-| 4 | **Under the hood.** The planner's `agent-manifest.json` and `access_day_planner.network.json`, side by side or one after the other | Open both URLs on the live site | Spec-conforming manifest and agent network, run in the browser by the official runtime |
-| 5 | **For builders.** The "Call Access Day from your own agentic site" section, or `agentic-web-lint` output in a terminal | Scroll to the section | Other agentic sites can call the planner, and the spec linter and Open Access Facts are open for anyone |
-
-Optional sixth: the AI model settings panel with Otari selected and **no key visible**, captioned "Bring your own model. Your key stays in your browser."
+Before you upload, check each one for keys, email addresses, browser branding and other tabs. None of these screenshots show the browser frame.
