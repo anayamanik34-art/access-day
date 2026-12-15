@@ -46,7 +46,7 @@ Status on 15 December 2026, after Phase 7.
 ## 4. After submitting (until judging ends)
 
 - Do not change `main` in a way that could break the site. Judges test the live URL. If you must fix something, test it on a branch first.
-- Keep your Otari credit topped up enough for the no-key path, if that path uses your account.
+- Nothing needs topping up. The no-key path is the guided demo, which uses no AI provider. Judges who connect a model use their own key.
 - Do not make the repository or the video private.
 
 ## Rule checks that can sink an entry

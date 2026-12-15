@@ -2,24 +2,21 @@
 # commits them to docs/submission/screenshots/ on the branch that asked for them.
 name: screenshots
 
+# Run by hand (Actions > screenshots > Run workflow). It is not run on pull requests,
+# because each run commits new images and would start itself again.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - ".github/workflows/screenshots.yml"
-      - "tests/screenshots.mjs"
 
 permissions:
   contents: write
 
 jobs:
   shoot:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
