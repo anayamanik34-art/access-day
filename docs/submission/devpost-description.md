@@ -60,6 +60,12 @@ Access Day is four open agentic websites in the fictional town of Larkhaven: a p
 - **Free models are busy.** Free models often return HTTP 429. The real-model check picks a free tool-calling model that is answering, and the site explains a provider limit in plain words instead of failing silently.
 - **Otari:** [one sentence from otari.md, only if you use Otari as the default router in your submission].
 
+## How judges can test it for free
+
+- **No key, no account:** open https://anayamanik34-art.github.io/access-day/?demo=1 and press a sample prompt. The guided demo is labelled and runs in your browser. The café is still a real second website, so you will see its consent card.
+- **With a real model, at no cost:** press **Connect**, choose OpenRouter, and pick a model that ends in `:free`. Your key stays in your browser tab.
+- The site stays online, free, until judging ends.
+
 ## Accomplishments I'm proud of
 
 - A venue's own agent answers for that venue, in the visitor's browser, with no server in between, and every rating shows its evidence.
