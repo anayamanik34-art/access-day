@@ -14,9 +14,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { publishVenue } from "./publish-venue.mjs";
 
 const PUBLISHED_ORIGIN = "https://anayamanik34-art.github.io";
-const FILES_WITH_ADDRESSES = ["access_day_planner.hocon", "agent-manifest.json"];
+// Kettlewick Café lives on its own origin. Locally it is served on the next port, which
+// is a different origin too, so the planner's call to it shows the consent card here as well.
+const CAFE_ORIGIN = "https://kettlewick-cafe.github.io";
+const FILES_WITH_ADDRESSES = ["access_day_planner.hocon", "agent-manifest.json", "js/planner-data.js"];
 
 /**
  * Read --skill and --port from the command line.
@@ -45,10 +49,14 @@ const site = path.join(root, "access-day");
 cpSync(repo, site, { recursive: true, filter: (from) => !from.includes(`${path.sep}.git`) || from.endsWith(".gitignore") });
 
 const localOrigin = `http://127.0.0.1:${options.port}`;
+const cafePort = options.port + 1;
+const cafeOrigin = `http://127.0.0.1:${cafePort}`;
 for (const name of FILES_WITH_ADDRESSES) {
   const file = path.join(site, name);
-  writeFileSync(file, readFileSync(file, "utf8").replaceAll(PUBLISHED_ORIGIN, localOrigin));
+  writeFileSync(file, readFileSync(file, "utf8").replaceAll(PUBLISHED_ORIGIN, localOrigin).replaceAll(CAFE_ORIGIN, cafeOrigin));
 }
+const cafeRoot = mkdtempSync(path.join(tmpdir(), "kettlewick-cafe-"));
+publishVenue("kettlewick-cafe", cafeRoot, `${localOrigin}/access-day/`);
 const build = spawnSync(process.execPath, [
   path.join(options.skill, "scripts", "build_network.mjs"),
   path.join(site, "access_day_planner.hocon"),
@@ -61,4 +69,8 @@ console.log(`\nServing a local copy from ${root}`);
 console.log(`Open ${localOrigin}/access-day/\n`);
 spawn(process.execPath, [
   path.join(options.skill, "scripts", "serve_site.mjs"), root, "--port", String(options.port),
+], { stdio: "inherit" });
+console.log(`Kettlewick Café on its own origin: ${cafeOrigin}/\n`);
+spawn(process.execPath, [
+  path.join(options.skill, "scripts", "serve_site.mjs"), cafeRoot, "--port", String(cafePort),
 ], { stdio: "inherit" });

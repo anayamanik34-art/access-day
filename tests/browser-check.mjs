@@ -11,6 +11,11 @@ import { chromium } from "playwright";
 const BASE = process.argv[2] || "http://127.0.0.1:8080/access-day/";
 const ROUTER = "https://api.otari.ai/api/v1";
 const MUSEUM_TOOL = "access_day_venues_tidemark_museum_tidemark_museum";
+// Kettlewick Café runs on its own origin: the next port locally, its own github.io site live.
+const PLANNER_URL = new URL(BASE);
+const CAFE_ORIGIN = ["127.0.0.1", "localhost"].includes(PLANNER_URL.hostname)
+  ? `${PLANNER_URL.protocol}//${PLANNER_URL.hostname}:${Number(PLANNER_URL.port) + 1}`
+  : "https://kettlewick-cafe.github.io";
 
 /**
  * Turn one scripted reply into the OpenAI-style event stream the runtime reads.
@@ -177,7 +182,7 @@ console.log(`  stop: ${stop.replace(/\s+/g, " ")}`);
 const demoContext = await browser.newContext();
 const outside = [];
 demoContext.on("request", (request) => {
-  if (!request.url().startsWith(new URL(BASE).origin)) {
+  if (!request.url().startsWith(new URL(BASE).origin) && !request.url().startsWith(CAFE_ORIGIN)) {
     outside.push(request.url());
   }
 });
@@ -190,6 +195,13 @@ assert.match(await demo.locator("#ai-mode").innerText(), /Guided demo: rule-base
 assert.doesNotMatch(await demo.locator("#agent-app .ns-llmbadge").innerText(), /real LLM/, "the demo is never called a real LLM");
 await demo.fill("#ns-input", "I use a wheelchair and noise is hard for me. Plan a Tuesday with lunch.");
 await demo.keyboard.press("Enter");
+// The café is on another origin, so the visitor is asked before the browser contacts it.
+const consent = demo.locator("#ns-msgs .ns-consent").filter({ hasText: new URL(CAFE_ORIGIN).host });
+await consent.waitFor({ timeout: 60000 });
+assert.match(await consent.innerText(), /Contact .*Kettlewick Café/s, "the consent card names the café");
+await consent.locator('button[data-d="allow"]').click();
+await demo.waitForFunction(() => [...document.querySelectorAll("#ns-msgs .ns-consent-done")].some((item) => /Allowed/.test(item.textContent)), null, { timeout: 15000 });
+console.log("ok cross-origin call to the café asked the visitor first");
 await demo.waitForFunction(() => document.querySelector("#ns-msgs").innerText.includes("I'm tired"), null, { timeout: 60000 });
 const proposal = await demo.locator("#ns-msgs").innerText();
 assert.match(proposal, /Barrier check:.*fits: yes/s);

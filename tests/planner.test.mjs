@@ -55,7 +55,9 @@ test("the plan state lists every venue with the partner tool the planner agent u
   const hocon = readFileSync(new URL("../access_day_planner.hocon", import.meta.url), "utf8");
   for (const venue of state.venues) {
     assert.ok(hocon.includes(venue.ask_with_tool), `${venue.ask_with_tool} is named in the planner's instructions`);
-    const url = `https://anayamanik34-art.github.io/access-day/venues/${VENUE_FOLDERS[venue.id]}/${venue.id}`;
+    const url = venue.id === "kettlewick_cafe"
+      ? "https://kettlewick-cafe.github.io/kettlewick_cafe"
+      : `https://anayamanik34-art.github.io/access-day/venues/${VENUE_FOLDERS[venue.id]}/${venue.id}`;
     assert.ok(hocon.includes(`"${url}"`), `${url} is a partner of the planner`);
   }
   assert.equal(state.venues.length, VENUES.length);
@@ -158,7 +160,7 @@ test("the planner's bridge shares only public reads, with every site", async () 
   }
   const directory = await shared.find((action) => action.name === "get_directory").execute({});
   assert.equal(directory.venues.length, 3);
-  assert.ok(directory.venues.every((venue) => /\/venues\/.+\/[a-z_]+$/.test(venue.network)));
+  assert.ok(directory.venues.every((venue) => /^(https|file):\/\/.+\/[a-z_]+$/.test(venue.network)), "each venue has a network address");
 });
 
 test("every planner agentTools name is registered by the page", async () => {

@@ -1,0 +1,45 @@
+# Real-AI check on the live site. It runs only when a secret exists: OTARI_API_KEY (the
+# site's default router and model, on free hackathon credit) or OPENROUTER_API_KEY (a
+# free model; use a key with a credit limit of 0, so nothing can be charged). The key is
+# never printed: it goes straight into the page's tab storage.
+name: ai-check
+
+on:
+  page_build:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model (empty: the router's default; OpenRouter free models end in :free)"
+        default: ""
+  pull_request:
+    paths:
+      - ".github/workflows/ai-check.yml"
+      - "tests/live-ai-check.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  real-ai:
+    # Secrets are not given to pull requests from forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Plan a day and replan it with a real model
+        env:
+          OTARI_API_KEY: ${{ secrets.OTARI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AI_MODEL: ${{ github.event.inputs.model }}
+        run: node tests/live-ai-check.mjs https://anayamanik34-art.github.io/access-day/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-check
+          path: ai-check/
+          if-no-files-found: ignore

@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { SPEC, validateAccessFacts } from "../tools/access-facts/validate.mjs";
 
 const PUBLISHED_BASE = "https://anayamanik34-art.github.io/access-day";
+// Venues published on their own origin (scripts/publish-venue.mjs), not under the planner.
+export const OWN_ORIGIN = { "kettlewick-cafe": "https://kettlewick-cafe.github.io" };
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
@@ -21,7 +23,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
  * :return: The document, ready to write as JSON.
  */
 export function toAccessFacts(data, folder) {
-  const base = `${PUBLISHED_BASE}/venues/${folder}`;
+  const base = OWN_ORIGIN[folder] || `${PUBLISHED_BASE}/venues/${folder}`;
   return {
     $schema: `${PUBLISHED_BASE}/tools/access-facts/access-facts.schema.json`,
     spec: SPEC,

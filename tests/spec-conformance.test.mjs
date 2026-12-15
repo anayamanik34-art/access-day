@@ -37,7 +37,8 @@ test("the planner calls each venue by the network name its manifest publishes", 
   assert.equal(peers.length, 3);
   for (const url of peers) {
     const name = new URL(url).pathname.split("/").pop();
-    const folder = new URL(url).pathname.split("/").slice(-2, -1)[0];
+    // A venue on its own origin is published from venues/<host's first label>/.
+    const folder = new URL(url).pathname.split("/").slice(-2, -1)[0] || new URL(url).hostname.split(".")[0];
     const manifest = readJson(`venues/${folder}/agent-manifest.json`);
     assert.ok(manifest.networks.some((entry) => entry.name === name), `${url} matches a manifest entry exactly`);
   }

@@ -1,0 +1,74 @@
+# Checks the public site on GitHub Pages after every Pages build: the same end-to-end
+# browser and WCAG 2.2 AA checks as CI, plus the official partner check on each venue
+# network as another site's browser would see it. No AI key is used.
+name: live-check
+
+on:
+  page_build:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://anayamanik34-art.github.io/access-day/
+  CAFE: https://kettlewick-cafe.github.io/
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the official agentic-web tools
+        run: git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web ../agentic-web
+      - run: npm ci
+      - name: Wait until the live site serves this commit's planner network
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf "${SITE}access_day_planner.network.json" | cmp -s - access_day_planner.network.json; then
+              echo "Live site is up to date."; exit 0
+            fi
+            sleep 15
+          done
+          echo "The live site does not serve this commit's network file yet." && exit 1
+      - name: Response headers browsers need (status, CORS, content types)
+        run: |
+          fail=0
+          check() {
+            headers=$(curl -sI -H "Origin: https://example.org" "${SITE}$1")
+            echo "== ${SITE}$1"; echo "$headers" | grep -iE "^(HTTP|content-type|access-control-allow-origin)"
+            echo "$headers" | head -1 | grep -qE "^HTTP/[0-9.]+ 200" || { echo "::error::${SITE}$1 is not 200"; fail=1; }
+            echo "$headers" | grep -qiE "^content-type: $2" || { echo "::error::${SITE}$1 is not $2"; fail=1; }
+            echo "$headers" | grep -qiE "^access-control-allow-origin: \*" || { echo "::error::${SITE}$1 has no CORS header"; fail=1; }
+          }
+          check "" "text/html"
+          check "access_day_planner.network.json" "application/json"
+          check "agent-manifest.json" "application/json"
+          check "runtime/index.js" "(application|text)/javascript"
+          for venue in tidemark-museum fernbrook-gardens; do
+            check "venues/${venue}/agent-manifest.json" "application/json"
+            check "venues/${venue}/access-facts.json" "application/json"
+          done
+          # Kettlewick Café, on its own origin.
+          SITE="$CAFE"
+          check "" "text/html"
+          check "agent-manifest.json" "application/json"
+          check "kettlewick_cafe.network.json" "application/json"
+          check "access-facts.json" "application/json"
+          exit $fail
+      - name: The café's published facts match the planner's copy
+        run: |
+          curl -sf "${CAFE}access-facts.json" | cmp - venues/kettlewick-cafe/access-facts.json \
+            || (echo "::error::The café's published access-facts.json differs from venues/kettlewick-cafe/access-facts.json. Publish the café again." && exit 1)
+      - name: Official partner check on each venue network
+        run: |
+          for network in "${SITE}venues/tidemark-museum/tidemark_museum" "${CAFE}kettlewick_cafe" "${SITE}venues/fernbrook-gardens/fernbrook_gardens"; do
+            node ../agentic-web/skills/agentify-website/scripts/check_partner.mjs "$network" --origin https://anayamanik34-art.github.io
+          done
+      - name: End-to-end browser check on the live site
+        run: node tests/browser-check.mjs "$SITE"
+      - name: Accessibility check on the live site (WCAG 2.2 AA)
+        run: node tests/a11y-check.mjs "$SITE"

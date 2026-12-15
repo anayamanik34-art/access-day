@@ -45,14 +45,14 @@ Larkhaven and all its venues are fictional, made for this demo.
 - **Agent network JSON:** each site publishes `agent-manifest.json` and a resolved, data-only `*.network.json` in the Neuro SAN format, built with the current official `build_network.mjs`. Each agent lists exactly the `website_*` tools it may call. The planner's network has two agents: the front agent and `barrier_checker`, which checks a draft day's timing with `check_day`, reads each venue's published ratings with `assess_venues`, and flags any venue answer that disagrees with them.
 - **Runtime:** `runtime/` runs each network in the browser. No server runs any agent.
 - **Site actions:** each agent acts on its own page through registered website actions. The planner fills in your visit and itinerary, checks a proposed day's timing with `check_day` before it suggests it, and changes the page's display with `set_display`. A venue opens the access topic you asked about.
-- **Site-to-site calls:** the planner names each venue's network URL as a partner. The browser fetches the venue's manifest and network and runs it locally on the visitor's AI provider. The venue shares its public access facts through its action bridge.
+- **Site-to-site calls:** the planner names each venue's network URL as a partner. Kettlewick Café is published on its own origin, `kettlewick-cafe.github.io`, from `venues/kettlewick-cafe/` with `node scripts/publish-venue.mjs kettlewick-cafe <its repository>`, so the browser asks the visitor before the planner contacts it (spec consent card). `serve-local.mjs` serves it on the next port, so local runs show the card too. The browser fetches the venue's manifest and network and runs it locally on the visitor's AI provider. The venue shares its public access facts through its action bridge.
 - **Bring your own key:** the visitor picks a provider and key in ⚙ AI model settings. The key stays in the browser and is never sent to a venue.
 
 Network URLs once published:
 
 - Planner: `https://anayamanik34-art.github.io/access-day/access_day_planner`
 - `https://anayamanik34-art.github.io/access-day/venues/tidemark-museum/tidemark_museum`
-- `https://anayamanik34-art.github.io/access-day/venues/kettlewick-cafe/kettlewick_cafe`
+- `https://kettlewick-cafe.github.io/kettlewick_cafe` (Kettlewick Café, on its own origin)
 - `https://anayamanik34-art.github.io/access-day/venues/fernbrook-gardens/fernbrook_gardens`
 
 Any other agentic website can call these.
