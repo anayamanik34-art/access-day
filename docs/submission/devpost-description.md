@@ -42,7 +42,7 @@ Access Day is four open agentic websites in the fictional town of Larkhaven: a p
 - **Website actions.** The planner has `set_visit`, `assess_venues`, `replan_day`, `add_stop`, `remove_stop`, `clear_plan`, `check_day`, `set_display` and `get_directory`. Each venue has actions to read its facts and open an access topic.
 - **Evidence engine.** The ratings and the replanner are plain JavaScript that use only facts the venue has published. Each rating cites the exact published sentence it rests on.
 - **Plain HTML, CSS and JavaScript** on GitHub Pages. No backend and no build step for the pages.
-- **Tests on every change.** 41 Node tests, including "every rating quotes only the venue's own words, for every need and day". An end-to-end browser test with a scripted stand-in model. An axe-core WCAG 2.2 AA check. A check that each published network matches its source. After each deploy, the same checks run again against the live site, along with the official partner check. [A real-model check runs on the site's default router.]
+- **Tests on every change.** 41 Node tests, including "every rating quotes only the venue's own words, for every need and day". An end-to-end browser test with a scripted stand-in model. An axe-core WCAG 2.2 AA check. A check that each published network matches its source. After each deploy, the same checks run again against the live site, along with the official partner check. After each deploy, a real-model check also plans and replans a day on the live site, using a free model through a key with a $0 limit. It fails if the run costs anything.
 
 ## Tools I built for the community
 
@@ -57,7 +57,8 @@ Access Day is four open agentic websites in the fictional town of Larkhaven: a p
 - **Replanning without losing the day.** When you say you're tired mid-visit, the stops you've already done stay, the current one is cut short, any rest break that has not started yet is removed, and only the rest of the day changes. If you don't say what time it is, the planner asks first.
 - **Judges without a key.** A static site cannot hold a key, so the guided demo runs a labelled rule-based stand-in inside the browser. The runtime's own badge used to call this a "real LLM". I changed the wording so it is never mistaken for AI.
 - **Accessibility of the agent UI itself.** The ratings table had to reflow at 320 px without hiding evidence. The live agent panel had to announce progress politely to screen readers without flooding them.
-- **Otari:** [one sentence from otari.md].
+- **Free models are busy.** Free models often return HTTP 429. The real-model check picks a free tool-calling model that is answering, and the site explains a provider limit in plain words instead of failing silently.
+- **Otari:** [one sentence from otari.md, only if you use Otari as the default router in your submission].
 
 ## Accomplishments I'm proud of
 
